@@ -11,6 +11,13 @@ The Pataa Delivery Guidance draft is version 1. Its prompt and connector setting
 - A dashboard chat in Arc sent a typed Hinglish Gate 2 report. The agent supplied `description`, and the authenticated tool returned the deployed stub's low-confidence West driveway result. The agent nevertheless inferred Gate 2 and offered a lobby instruction. After strengthening the prompt, the same typed test asked for another clue and withheld directions. On the second low-confidence response, it asked for a third clue instead of ending the session. The branch now returns explicit location states and refuses another lookup after the second miss. A regression test covers the state transition. The Sarvam preview retest must verify that the agent carries that state between calls and invokes its hang-up tool.
 - The dashboard's direct directions test sent `3` in a format the deployed stub rejected with HTTP 400. The local handler accepts numeric strings alongside integer JSON values, with a regression test.
 
+## Preview retest
+
+- The branch preview matched Diamond District Gate 2 at position 3 with high confidence and returned directions beginning at that Waypoint.
+- The Sarvam dashboard Chat test in Arc (interaction `20261130/d290c9d5-00:03:52-aw176f58`) reached the protected preview. The first off-Route lookup saved `location_state: retry`. The second lookup saved `location_state: end_call`, and Sarvam invoked End Conversation with a Hindi apology.
+- The Arc voice test (interaction `20261130/d290c9d5-00:09:39-aw1aaf4b`) loaded the Place and Route on start. Sarvam recognized the spoken Gate 2 report, located position 3 with high confidence, returned directions, and ended the call after the Driver thanked it. The agent read several steps together. Tool wait audio was not measured separately.
+- The temporary Vercel bypass used by the Sarvam draft and the separate bypass created automatically by the Vercel CLI smoke test were both revoked. The draft callbacks were restored to their original URLs and bearer authentication.
+
 ## Location and drafting
 
 Run `pnpm eval:locate` with the Sarvam Model API credential. GLM-5.3 matched **38 of 40 (95%)** against the 85% requirement. English and Kannada scored 10/10 each. Hindi and Hinglish scored 9/10 each. Both misses were requests that reached the 9.5 s timeout. End-to-end p50 was 3.12 s and p95 was 9.20 s, including provider failures. Claude was not needed for the accuracy threshold.
@@ -19,8 +26,14 @@ The locating eval uses the fixture's mapped OpenStreetMap landmarks. Set `NOMINA
 
 The drafting unit test reads the sample Capture with mocked Sarvam responses. The real-media `pnpm eval:draft` requires approval to send the four sample Mapillary frames and synthetic fixture narration to Sarvam. The sample audio fits the synchronous speech endpoint. Longer narration needs Sarvam's batch path before using this pipeline for unrestricted captures.
 
+## Fast guidance checks
+
+- Run `pnpm test:agent` for local callback tests, including one instruction per response, repeat, blocked advancement, and the two-attempt location limit. It needs no credentials.
+- Run `pnpm eval:guidance` to exercise the agent prompt with typed Driver replies, a fixed fixture match and Pataa directions running in the same process. It uses the existing Sarvam Model API key. There is no deployment or browser setup.
+- Use a real Sarvam voice call when changing speech recognition, audio timing or live callback wiring.
+
 ## Completing the voice spike
 
-The three Sarvam tools use the workspace bearer credential named `SARVAM_TOOL_SECRET`. After deploying the pipeline with `SARVAM_MODEL_API_KEY`, use **Test Agent → Voice** with the sample call ID in [config.json](config.json). Confirm the start-hook variables, speak a Hinglish landmark, confirm the next instruction and listen for the acknowledgment and any silence while locating. Commit the agent only after these checks.
+The three Sarvam tools use the workspace bearer credential named `SARVAM_TOOL_SECRET`. For another preview run, configure protected callback access and use **Test Agent → Voice** with the sample call ID in [config.json](config.json). Confirm the start-hook variables, speak a Hinglish landmark, confirm the next instruction and listen for the acknowledgment and any silence while locating. Commit the agent only after these checks.
 
 The phone function is tested with a mocked Vobiz submission and call-completion callback. A real phone call requires a committed version, a Vobiz connection and sender number, plus the outbound settings in [.env.example](../.env.example). The instant outbound callback is scoped to the call ID using a token derived from `SARVAM_WEBHOOK_SECRET`. The fixture store is process-local, so durable outbound call state and logs require the Phase 2 store.

@@ -45,6 +45,10 @@
     "location_state": {
       "type": "string",
       "default": "locate"
+    },
+    "direction_position": {
+      "type": "string",
+      "default": "start"
     }
   },
   "tools": [
@@ -140,13 +144,17 @@
         {
           "response_path": "location_state",
           "variable_name": "location_state"
+        },
+        {
+          "response_path": "direction_position",
+          "variable_name": "direction_position"
         }
       ]
     },
     {
       "id": "af50d7c3-9f23-41e8-95a8-92e5db1dfb29",
       "name": "get_directions",
-      "description": "Get Route instructions from the Driver's last confirmed Waypoint.",
+      "description": "Give the current instruction, repeat it, or advance one Waypoint after the Driver confirms completion.",
       "enabled": true,
       "authentication": {
         "type": "bearer",
@@ -166,9 +174,9 @@
           "enum": [],
           "name": "from_position",
           "type": "llm_prompt",
-          "required": true,
+          "required": false,
           "param_type": "Number",
-          "description": "The last confirmed integer Waypoint position, as returned by locate_driver.",
+          "description": "The integer Waypoint returned by locate_driver for the first instruction after locating the Driver. Omit this field on later requests.",
           "isInputProperty": true
         },
         {
@@ -177,17 +185,36 @@
           "value": {
             "variable_name": "location_state"
           }
+        },
+        {
+          "name": "direction_position",
+          "type": "agent_variable",
+          "value": {
+            "variable_name": "direction_position"
+          }
+        },
+        {
+          "name": "progress_confirmed",
+          "type": "llm_prompt",
+          "required": true,
+          "param_type": "Boolean",
+          "description": "True only if the latest Driver reply explicitly confirms completion of the instruction just given or arrival at the expected next Waypoint. False for the first instruction, repeats, or uncertainty.",
+          "isInputProperty": true
         }
       ],
       "method": "POST",
       "lifecycle": "run",
-      "on_failure": "The route service is unavailable. Ask the Driver to stop somewhere safe and contact the person expecting the delivery.",
-      "resp_template": "{{spoken}}",
+      "on_failure": "The direction could not be advanced. Repeat the current instruction if one was given, and ask whether the Driver has completed it.",
+      "resp_template": "Current instruction: {{spoken}}\nFollowing Waypoint position, provided for reference only: {{next_position}}",
       "timeout_seconds": 12,
       "save_to_variables": [
         {
           "response_path": "location_state",
           "variable_name": "location_state"
+        },
+        {
+          "response_path": "direction_position",
+          "variable_name": "direction_position"
         }
       ]
     }

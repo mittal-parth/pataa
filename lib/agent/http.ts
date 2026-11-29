@@ -17,10 +17,17 @@ const locateRequest = callRequest.extend({
 }).refine(({ description, transcript }) => Boolean(description || transcript));
 
 const waypointPosition = z.int().nonnegative();
+// Sarvam's dashboard sends numeric test inputs as strings.
+const wirePosition = z.union([waypointPosition, z.string().regex(/^\d+$/).transform(Number).pipe(waypointPosition)]);
+const wireConfirmation = z.union([
+  z.boolean(),
+  z.enum(["true", "false"]).transform((value) => value === "true"),
+]);
 const directionsRequest = callRequest.extend({
   location_state: locationState,
-  // Sarvam's dashboard sends numeric test inputs as strings.
-  from_position: z.union([waypointPosition, z.string().regex(/^\d+$/).transform(Number).pipe(waypointPosition)]),
+  from_position: wirePosition.optional(),
+  direction_position: z.union([z.literal("start"), wirePosition]).optional(),
+  progress_confirmed: wireConfirmation.optional(),
 });
 const completion = z.object({
   interaction_id: z.string().min(1).nullable(),
@@ -98,7 +105,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
       input = { ...fields, transcript_supplied: Boolean(transcript) };
       const previous = fields.location_state;
       if (previous === "end_call" || previous === "confirm_second") {
-        output = { ...unconfirmedLocation(route), location_state: "end_call" };
+        output = { ...unconfirmedLocation(route), location_state: "end_call", direction_position: "start" };
         break;
       }
 
@@ -118,7 +125,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
       const nextState = match.confidence === "high" ? "confirmed"
         : match.confidence === "medium" ? (usedFirstAttempt ? "confirm_second" : "confirm_first")
           : usedFirstAttempt ? "end_call" : "retry";
-      output = { ...match, location_state: nextState };
+      output = { ...match, location_state: nextState, direction_position: "start" };
       break;
     }
     case "get_directions": {
@@ -135,7 +142,27 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
         status = 409;
         break;
       }
-      const directions = getDirections(route.waypoints, parsed.data.from_position);
+      const { from_position: firstPosition, direction_position: lastIssued, progress_confirmed: confirmed } = parsed.data;
+      // Once guidance starts, only the saved cursor determines the next position.
+      const current = typeof lastIssued === "number" ? getDirections(route.waypoints, lastIssued) : undefined;
+      if (typeof lastIssued === "number" && !current) {
+        output = { error: "Relocate the Driver before resuming guidance" };
+        status = 409;
+        break;
+      }
+      if (current && confirmed && current.next_position === null) {
+        output = { error: "There are no more directions. Confirm the handoff and end the call" };
+        status = 409;
+        break;
+      }
+      const nextPosition = current ? current.next_position : firstPosition;
+      const directions = current && !confirmed ? current
+        : nextPosition == null ? undefined : getDirections(route.waypoints, nextPosition);
+      if (firstPosition === undefined && !current) {
+        output = { error: "A starting Waypoint is required" };
+        status = 400;
+        break;
+      }
       if (!directions) {
         output = { error: "Waypoint not found" };
         status = 404;

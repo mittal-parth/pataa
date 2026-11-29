@@ -39,20 +39,21 @@ export function summarizeRoute({ place, route }: CallContext): AgentResponses["s
   };
 }
 
-/** Builds the remaining Route instructions from the given Waypoint. */
+/** Returns the instruction at one Waypoint and the next position in Route order. */
 export function getDirections(waypoints: Waypoint[], fromPosition: number): AgentResponses["get_directions"] | undefined {
   const ordered = orderedWaypoints(waypoints);
-  const startIndex = ordered.findIndex((waypoint) => waypoint.position === fromPosition);
-  if (startIndex < 0) return;
+  const index = ordered.findIndex((waypoint) => waypoint.position === fromPosition);
+  if (index < 0) return;
 
-  const steps = ordered.slice(startIndex).map(({ position, label, instruction, coords, indoor, headingDeg }, offset) => {
-    const next = ordered[startIndex + offset + 1];
-    const step: AgentResponses["get_directions"]["steps"][number] = { position, label, instruction };
-    if (!coords || !next?.coords || indoor || next.indoor) return step;
+  const { position, label, instruction, coords, indoor, headingDeg } = ordered[index];
+  const previous = ordered[index - 1];
+  const next = ordered[index + 1];
+  const step: AgentResponses["get_directions"]["steps"][number] = { position, label, instruction };
+
+  if (coords && next?.coords && !indoor && !next.indoor) {
     const meters = distanceMeters(coords, next.coords);
     step.distance_m = Math.round(meters);
 
-    const previous = ordered[startIndex + offset - 1];
     const approach = previous?.coords && !previous.indoor && distanceMeters(previous.coords, coords) >= 3
       ? bearingDegrees(previous.coords, coords)
       : headingDeg;
@@ -60,7 +61,12 @@ export function getDirections(waypoints: Waypoint[], fromPosition: number): Agen
       const delta = ((bearingDegrees(coords, next.coords) - approach + 540) % 360) - 180;
       step.turn = Math.abs(delta) < 25 ? "straight" : Math.abs(delta) >= 150 ? "turn around" : delta > 0 ? "right" : "left";
     }
-    return step;
-  });
-  return { steps, spoken: steps.map((step) => step.instruction).join(" ") };
+  }
+
+  return {
+    steps: [step],
+    spoken: instruction,
+    next_position: next?.position ?? null,
+    direction_position: String(position),
+  };
 }

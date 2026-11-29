@@ -59,11 +59,17 @@ test("starts a call and gives directions from the requested Waypoint", async () 
   const directions = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: 1 }), store);
   const response = await directions.json();
   expect(response.steps[0].distance_m).toBeGreaterThan(0);
-  expect(response.steps[1].turn).toBe("right");
-  expect(response.steps.at(-1)).not.toHaveProperty("distance_m");
   expect(response).toMatchObject({
-    steps: route.waypoints.slice(1).map(({ position, label, instruction }) => ({ position, label, instruction })),
+    steps: [{ position: 1, label: route.waypoints[1].label, instruction: route.waypoints[1].instruction }],
+    spoken: route.waypoints[1].instruction,
+    next_position: 2,
   });
+  const turning = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: 2 }), store);
+  expect((await turning.json()).steps[0].turn).toBe("right");
+  const final = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: 6 }), store);
+  const finalStep = await final.json();
+  expect(finalStep.steps[0]).not.toHaveProperty("distance_m");
+  expect(finalStep.next_position).toBeNull();
 
   const badPosition = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: 20 }), store);
   expect(badPosition.status).toBe(404);
@@ -80,6 +86,44 @@ test("accepts a numeric Waypoint string from Sarvam without coercing other value
   }
 });
 
+test("issues one direction and waits for progress confirmation before advancing", async () => {
+  const ask = (from: number | undefined, last: string, confirmed: boolean | string) => handleAgentTool("get_directions", request({
+    call_id: demoCallId,
+    location_state: "confirmed",
+    from_position: from,
+    direction_position: last,
+    progress_confirmed: confirmed,
+  }), store);
+
+  const first = await ask(3, "start", false);
+  const gate = await first.json();
+  expect(gate).toMatchObject({
+    spoken: route.waypoints[3].instruction,
+    steps: [{ position: 3 }],
+    direction_position: "3",
+    next_position: 4,
+  });
+  expect(JSON.stringify(gate)).not.toContain(route.waypoints[4].instruction);
+
+  const premature = await ask(4, gate.direction_position, "false");
+  expect(await premature.json()).toEqual(gate);
+
+  const repeated = await ask(undefined, gate.direction_position, false);
+  expect(await repeated.json()).toEqual(gate);
+
+  const next = await ask(5, gate.direction_position, "true");
+  expect(await next.json()).toMatchObject({
+    spoken: route.waypoints[4].instruction,
+    steps: [{ position: 4 }],
+    direction_position: "4",
+    next_position: 5,
+  });
+  expect((await ask(undefined, "6", true)).status).toBe(409);
+  expect((await ask(undefined, "start", false)).status).toBe(400);
+  const following = await ask(undefined, "4", true);
+  expect((await following.json()).steps).toMatchObject([{ position: 5 }]);
+});
+
 test("returns an unconfirmed location without a model configuration and keeps the transcript out of the log", async () => {
   const response = await handleAgentTool("locate_driver", request({ call_id: demoCallId, transcript: "I see the lobby." }), store);
   expect(await response.json()).toMatchObject({ position: 0, confidence: "low" });
@@ -91,7 +135,7 @@ test("ends location attempts after two misses and blocks directions from an unco
     call_id: demoCallId, description: "I cannot see a landmark.", location_state: state,
   }), store);
   const first = await locate("locate");
-  expect(await first.json()).toMatchObject({ confidence: "low", location_state: "retry", next_instruction: "" });
+  expect(await first.json()).toMatchObject({ confidence: "low", location_state: "retry", next_instruction: "", direction_position: "start" });
   const second = await locate("retry");
   expect(await second.json()).toMatchObject({ confidence: "low", location_state: "end_call", next_instruction: "" });
   const third = await locate("end_call");

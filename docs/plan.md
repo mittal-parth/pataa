@@ -109,8 +109,10 @@ Every request carries the shared bearer secret (`SARVAM_TOOL_SECRET`) and a `cal
 |---|---|---|---|
 | `POST /api/agent/start` | on-start hook | `{ call_id }` | `{ place_name, opening_language, delivery_notes, route_summary, waypoint_count }` |
 | `POST /api/agent/locate` | `locate_driver` tool | `{ call_id, description?, transcript? }` | `{ position, label, confidence: "high" \| "medium" \| "low", reason, next_instruction }` |
-| `POST /api/agent/directions` | `get_directions` tool | `{ call_id, from_position }` | `{ steps: [{ position, label, instruction, distance_m?, turn? }], spoken }` |
+| `POST /api/agent/directions` | `get_directions` tool | `{ call_id, from_position?, location_state?, direction_position?, progress_confirmed? }` | `{ steps: [{ position, label, instruction, distance_m?, turn? }], spoken, next_position, direction_position, location_state }` |
 | `POST /api/webhooks/sarvam` | call-completion webhook | Sarvam payload | Updates the matching `GuidanceCall` |
+
+The directions response contains the current Waypoint only. After the Driver confirms completion, the directions tool advances from the saved position.
 
 `description` vs `transcript`: which one `locate` actually receives depends on the result of spike 1.1.
 
