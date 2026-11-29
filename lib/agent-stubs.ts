@@ -3,7 +3,7 @@ import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { fixtureStore } from "@/lib/store/fixture";
 import type { Store } from "@/lib/store";
-import type { AgentResponses, CallContext, ToolCallLog } from "@/lib/types";
+import type { AgentResponses, CallContext, Capture, Route, ToolCallLog } from "@/lib/types";
 
 const callRequest = z.object({ call_id: z.uuid() });
 const locateRequest = callRequest.extend({
@@ -153,4 +153,35 @@ export async function handleSarvamCompletion(request: Request, store: Store = fi
     durationS: duration ?? call.durationS,
   });
   return new Response(null, { status: 204 });
+}
+
+/** Exercises the outbound call contract without contacting a phone provider. */
+export async function placeCall(callId: string, driverPhone: string) {
+  const call = await fixtureStore.getCall(callId);
+  if (call?.mode !== "phone" || call.driverPhone !== driverPhone) {
+    throw new Error("Phone call record not found");
+  }
+}
+
+/** Builds editable placeholders around real capture frames until drafting is connected. */
+export function draftCapture(capture: Capture, placeId: string): Route {
+  return {
+    id: capture.routeId,
+    placeId,
+    name: "Recorded walk",
+    status: "draft",
+    waypoints: [...capture.frames].sort((first, second) => first.tMs - second.tMs).map((frame, position) => ({
+      id: randomUUID(),
+      routeId: capture.routeId,
+      position,
+      label: position === 0 ? "Start" : `Waypoint ${position + 1}`,
+      instruction: "",
+      visualDescription: "",
+      coords: frame.coords,
+      photoPath: frame.path,
+      headingDeg: frame.headingDeg,
+      indoor: false,
+      source: "capture",
+    })),
+  };
 }
