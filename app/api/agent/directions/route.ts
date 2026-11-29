@@ -1,6 +1,6 @@
-import { handleAgentTool } from "@/lib/agent-stubs";
+import { handleAgentTool } from "@/lib/agent/http";
 
-/** Serves the fixture response for the get_directions agent request. */
+/** Serves the Route response for the get_directions agent request. */
 export function POST(request: Request) {
   return handleAgentTool("get_directions", request);
 }

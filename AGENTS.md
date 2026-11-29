@@ -16,6 +16,17 @@ The app is closed until someone is signed in. Google is the button on the sign-i
 
 After sign-in, `/` opens the Owner's Places. Open the Account menu to sign out.
 
-## Pull request media
+## Vercel previews
 
-Use GitHub attachments or stable URLs reviewers can open. Embed screenshots as Markdown images and link to recordings. Verify the media from the published pull request.
+Push a separate GitHub branch to trigger an automatic Vercel preview. Keep `main` off-limits for direct pushes and use the GitHub integration for deployments.
+
+## Commit messages
+
+- Start the subject with a lowercase prefix such as `feat` or `fix`, followed by a colon and a space.
+- Write the subject after the prefix as one imperative line in sentence case, for example `fix: Wait for the Driver to confirm each step`.
+- Include a short body on every commit. Leave a blank line after the subject, then explain what changed and why.
+
+## Pull requests
+
+- Describe what changed and how it was tested in simple English bullet points. Leave code blocks out of the description.
+- Include screenshots for visible changes when they help reviewers. Use GitHub attachments or stable URLs, embed screenshots as Markdown images, and link to recordings. Verify the media from the published pull request.

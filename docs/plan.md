@@ -109,8 +109,10 @@ Every request carries the shared bearer secret (`SARVAM_TOOL_SECRET`) and a `cal
 |---|---|---|---|
 | `POST /api/agent/start` | on-start hook | `{ call_id }` | `{ place_name, opening_language, delivery_notes, route_summary, waypoint_count }` |
 | `POST /api/agent/locate` | `locate_driver` tool | `{ call_id, description?, transcript? }` | `{ position, label, confidence: "high" \| "medium" \| "low", reason, next_instruction }` |
-| `POST /api/agent/directions` | `get_directions` tool | `{ call_id, from_position }` | `{ steps: [{ position, label, instruction, distance_m?, turn? }], spoken }` |
+| `POST /api/agent/directions` | `get_directions` tool | `{ call_id, from_position?, location_state?, direction_position?, progress_confirmed? }` | `{ steps: [{ position, label, instruction, distance_m?, turn? }], spoken, next_position, direction_position, location_state }` |
 | `POST /api/webhooks/sarvam` | call-completion webhook | Sarvam payload | Updates the matching `GuidanceCall` |
+
+The directions response contains the current Waypoint only. After the Driver confirms completion, the directions tool advances from the saved position.
 
 `description` vs `transcript`: which one `locate` actually receives depends on the result of spike 1.1.
 
@@ -153,7 +155,7 @@ Steps 2–5 can run in parallel once step 1 is done.
 
 - Apply the migrations in `supabase/migrations/` in order before deploying this dashboard. On a project that already has the Phase 0 schema, apply only the new Phase 2 migration. The process-local fixture changes do not migrate; “Open sample place” creates a durable sample for the signed-in Owner.
 - The dashboard uses the signed-in Owner's Supabase session. Authenticated agent endpoints use the server-only `getAgentStore()` and require `SUPABASE_SECRET_KEY` in addition to the existing agent credentials. Keep `FixtureStore` for test and eval injection, not runtime request handlers.
-- When Stream 1 lands, inject `getAgentStore()` in its authenticated tool, completion, and outbound paths. Replace the placeholder builder in the capture route with Stream 1 drafting, using `downloadCaptureMedia` to read the private bucket-qualified keys in `Capture.frames` and `Capture.narrationPath`. Publish the resulting waypoints with `finishCapture`, which checks that the upload has not changed and exposes the route and completed capture together.
+- The Stream 1 tool, completion, and outbound adapters use `getAgentStore()`. The dashboard still uses the placeholder phone and Capture operations. To wire in real Capture drafting, use `downloadCaptureMedia` to read the private bucket-qualified keys in `Capture.frames` and `Capture.narrationPath`. Publish the resulting waypoints with `finishCapture`, which checks that the upload has not changed and exposes the route and completed capture together.
 - Verify against a migrated, disposable local Supabase stack: set the Supabase variables from `.env.example` and run `PATAA_TEST_SUPABASE=1 pnpm test`. To verify the browser flow, set the development sign-in variables for a fresh test Owner and run `PATAA_TEST_HOSTED_AUTH=1 pnpm test:e2e`.
 
 ## Environment variables

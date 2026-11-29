@@ -78,10 +78,19 @@ export type ToolCallLog = {
   createdAt: string;
 };
 
+export const locationStates = ["locate", "retry", "confirm_first", "confirm_second", "confirmed", "end_call"] as const;
+export type LocationState = (typeof locationStates)[number];
+
 export type AgentRequests = {
   start: { call_id: string };
-  locate_driver: { call_id: string; description?: string; transcript?: string };
-  get_directions: { call_id: string; from_position: number };
+  locate_driver: { call_id: string; description?: string; transcript?: string; location_state?: LocationState };
+  get_directions: {
+    call_id: string;
+    from_position?: number;
+    location_state?: LocationState;
+    direction_position?: number | "start";
+    progress_confirmed?: boolean;
+  };
 };
 
 export type AgentResponses = {
@@ -98,10 +107,15 @@ export type AgentResponses = {
     confidence: "high" | "medium" | "low";
     reason: string;
     next_instruction: string;
+    location_state?: LocationState;
+    direction_position?: "start";
   };
   get_directions: {
     steps: { position: number; label: string; instruction: string; distance_m?: number; turn?: string }[];
     spoken: string;
+    next_position: number | null;
+    direction_position: string;
+    location_state?: LocationState;
   };
 };
 
@@ -113,6 +127,10 @@ export type FixtureData = {
   captures: Capture[];
   calls?: GuidanceCall[];
 };
+
+export type NarrationLine = NonNullable<Capture["transcript"]>[number];
+
+export type ReadCaptureMedia = (path: string) => Promise<{ data: Uint8Array; mediaType: string }>;
 
 /** Result returned to dashboard forms after a server-side mutation. */
 export type DashboardFormState = { error?: string; message?: string; callId?: string };

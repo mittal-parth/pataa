@@ -10,6 +10,7 @@ export default defineConfig({
     url: baseURL,
     env: {
       SARVAM_TOOL_SECRET: "playwright-fixture-secret",
+      SARVAM_MODEL_API_KEY: "",
       SARVAM_CALL_LOG_URL_TEMPLATE: "https://example.test/calls/{interaction_id}",
     },
   },
