@@ -14,7 +14,17 @@ test("serves the dashboard manifest and app icons", async ({ request }) => {
   }
 });
 
-test("signs in with the hosted development account and opens the local dashboard", async ({ page }) => {
+test("keeps dashboard pages and capture uploads behind sign-in", async ({ request }) => {
+  const place = await request.get("/places/new", { maxRedirects: 0 });
+  expect(place.headers().location).toContain("/sign-in");
+  const upload = await request.post("/api/dashboard/capture", { data: {} });
+  expect(upload.status()).toBe(401);
+});
+
+test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader"] } });
+
+test("creates a Place, edits the sample Route, records a walk, and starts fixture calls", async ({ page, context }) => {
+  test.setTimeout(90_000);
   test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires the hosted development account");
   const email = process.env.BINDU_DEV_EMAIL;
   const password = process.env.BINDU_DEV_PASS;
@@ -34,8 +44,103 @@ test("signs in with the hosted development account and opens the local dashboard
 
     await page.reload();
     await expect(page.getByRole("heading", { name: "Places" })).toBeVisible();
-    await page.getByText("Sample Route · Diamond District", { exact: true }).click();
-    await expect(page.getByText("Fourth-floor lift landing", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Add a place" }).click();
+    await page.getByLabel("Place name").fill("Dashboard test place");
+    await page.getByLabel("Latitude").fill("12.9603");
+    await page.getByLabel("Longitude").fill("77.6433");
+    await page.getByRole("button", { name: "Save place" }).click();
+    await expect(page.getByRole("heading", { name: "Dashboard test place" })).toBeVisible();
+    const placeUrl = page.url();
+    await page.getByLabel("Delivery notes").fill("Use Gate 2.");
+    await page.getByRole("button", { name: "Save place" }).click();
+    await expect(page.getByText("Place saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Delivery notes")).toHaveValue("Use Gate 2.");
+
+    await page.getByRole("link", { name: "Places", exact: true }).click();
+    await page.getByRole("button", { name: "Open sample place" }).click();
+    await expect(page.getByRole("heading", { name: "Diamond District" })).toBeVisible();
+    await page.getByRole("link", { name: /Airport Road sidewalk to Gate 2/ }).click();
+    await expect(page.getByLabel("Label", { exact: true }).last()).toHaveValue("Fourth-floor lift landing");
+    const editorUrl = page.url();
+    const pin = page.getByRole("button", { name: "Move pin for West driveway" });
+    await expect(pin).toBeVisible();
+    const latitude = page.getByLabel("Latitude").first();
+    const beforeMove = await latitude.inputValue();
+    await pin.press("Shift+ArrowUp");
+    await expect(latitude).not.toHaveValue(beforeMove);
+    const afterKeyboardMove = await latitude.inputValue();
+    const box = (await pin.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 12, y + 12, { steps: 4 });
+    await page.mouse.up();
+    await expect(latitude).not.toHaveValue(afterKeyboardMove);
+    await page.getByRole("button", { name: "Move waypoint 2 up" }).click();
+    await expect(page.getByLabel("Label", { exact: true }).first()).toHaveValue("Second driveway crossing");
+    await page.getByRole("button", { name: "Add text-only waypoint" }).click();
+    await page.getByLabel("Label", { exact: true }).last().fill("Apartment door");
+    await page.getByLabel("Instruction", { exact: true }).last().fill("Ring the bell.");
+    await page.getByRole("button", { name: "Save route" }).click();
+    await expect(page.getByText("Route saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Label", { exact: true }).last()).toHaveValue("Apartment door");
+    const editedPhoto = await page.request.get("/api/dashboard/fixture/117058267100129.jpg");
+    expect(editedPhoto.headers()["content-type"]).toBe("image/jpeg");
+    await page.getByRole("button", { name: "Delete waypoint 8" }).click();
+    await page.getByLabel("Route status").selectOption("draft");
+    await page.getByRole("button", { name: "Save route" }).click();
+    await expect(page.getByText("Route saved.")).toBeVisible();
+    await page.getByRole("link", { name: "Diamond District", exact: true }).click();
+    await expect(page.getByText("Mark a route Ready to guide a driver.")).toBeVisible();
+
+    await page.goto(editorUrl);
+    await page.getByLabel("Route status").selectOption("ready");
+    await page.getByRole("button", { name: "Save route" }).click();
+    await expect(page.getByText("Route saved.")).toBeVisible();
+    await page.getByRole("link", { name: "Diamond District", exact: true }).click();
+    await page.getByRole("button", { name: "Test call", exact: true }).click();
+    await expect(page.getByText("Paste this call ID into the Sarvam dashboard.")).toBeVisible();
+    const callId = await page.locator("code").first().innerText();
+    const agentStart = await page.request.post("/api/agent/start", {
+      data: { call_id: callId },
+      headers: { authorization: "Bearer playwright-fixture-secret" },
+    });
+    expect(agentStart.ok()).toBe(true);
+    expect(await agentStart.json()).toMatchObject({ place_name: "Diamond District", waypoint_count: 7 });
+    const completion = await page.request.post("/api/webhooks/sarvam", {
+      data: { interaction_id: "dashboard-e2e-interaction", status: "connected", duration: 14, webhook_config: { metadata: { call_id: callId } } },
+      headers: { authorization: "Bearer playwright-fixture-secret" },
+    });
+    expect(completion.status()).toBe(204);
+    await page.reload();
+    await expect(page.getByRole("list", { name: "Call history" }).getByText("dashboard-e2e-interaction")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", "https://example.test/calls/dashboard-e2e-interaction");
+    await page.getByRole("button", { name: "Guide a driver" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Driver phone number").fill("+12025550123");
+    await sheet.getByRole("button", { name: "Start call" }).click();
+    await expect(sheet.getByText("Fixture call saved. No phone call was placed.")).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("list", { name: "Call history" }).getByText("+12025550123")).toBeVisible();
+
+    await context.grantPermissions(["geolocation", "camera", "microphone"]);
+    await context.setGeolocation({ latitude: 12.9603, longitude: 77.6433, accuracy: 8 });
+    await page.goto(placeUrl);
+    await page.getByRole("link", { name: "Record a walk" }).click();
+    await page.getByRole("button", { name: "Record", exact: true }).click();
+    await expect(page.getByText("GPS accuracy ±8 m")).toBeVisible();
+    await expect(page.getByText(/Frames uploaded [1-9]/)).toBeVisible();
+    await page.getByRole("button", { name: "Stop recording" }).click();
+    await expect(page.getByRole("heading", { name: "Edit route" })).toBeVisible();
+    await expect(page.getByLabel("Route status")).toHaveValue("draft");
+    const frame = page.getByRole("img", { name: "View at waypoint 1" });
+    await expect(frame).toBeVisible();
+    const framePath = (await frame.getAttribute("src"))!;
+    expect((await page.request.get(framePath)).headers()["content-type"]).toBe("image/jpeg");
+    expect((await page.request.get(framePath.replace(/file=\d+/, "file=narration"))).headers()["content-type"]).toMatch(/^audio\//);
   } finally {
     const account = page.getByText("Account", { exact: true });
     if (await account.isVisible()) {
