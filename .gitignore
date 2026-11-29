@@ -2,3 +2,13 @@
 .claude/.cc-writes/
 .DS_Store
 node_modules/
+
+.env.*
+!.env.example
+.next/
+.vercel/
+.pnpm-store/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/

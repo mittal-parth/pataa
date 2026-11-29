@@ -1,0 +1,115 @@
+/** Domain and wire contracts shared by the dashboard, store and agent pipeline. */
+export const sarvamLanguages = [
+  "as-IN", "bn-IN", "en-IN", "gu-IN", "hi-IN", "kn-IN",
+  "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN",
+] as const;
+
+export type SarvamLanguage = (typeof sarvamLanguages)[number];
+
+export type LatLng = { lat: number; lng: number; accuracyM?: number };
+
+export type Place = {
+  id: string;
+  ownerId: string;
+  name: string;
+  pin: LatLng;
+  openingLanguage: SarvamLanguage;
+  deliveryNotes: string;
+};
+
+export type Route = {
+  id: string;
+  placeId: string;
+  name: string;
+  status: "draft" | "ready";
+  waypoints: Waypoint[];
+};
+
+export type Waypoint = {
+  id: string;
+  routeId: string;
+  /** Zero-based order. Position zero is the Start. */
+  position: number;
+  label: string;
+  instruction: string;
+  visualDescription: string;
+  photoPath?: string;
+  coords?: LatLng;
+  headingDeg?: number;
+  indoor: boolean;
+  source: "capture" | "manual";
+};
+
+export type CaptureFrame = {
+  path: string;
+  tMs: number;
+  coords?: LatLng;
+  headingDeg?: number;
+};
+
+export type Capture = {
+  id: string;
+  routeId: string;
+  status: "uploading" | "drafting" | "drafted" | "failed";
+  frames: CaptureFrame[];
+  narrationPath?: string;
+  transcript?: { tMs: number; text: string }[];
+};
+
+export type GuidanceCall = {
+  id: string;
+  placeId: string;
+  routeId: string;
+  mode: "phone" | "dashboard_test";
+  driverPhone?: string;
+  status: "created" | "dialing" | "in_progress" | "completed" | "failed";
+  sarvamInteractionId?: string;
+  durationS?: number;
+  createdAt: string;
+};
+
+export type ToolCallLog = {
+  id: string;
+  callId: string;
+  tool: "start" | "locate_driver" | "get_directions";
+  input: unknown;
+  output: unknown;
+  latencyMs: number;
+  createdAt: string;
+};
+
+export type AgentRequests = {
+  start: { call_id: string };
+  locate_driver: { call_id: string; description?: string; transcript?: string };
+  get_directions: { call_id: string; from_position: number };
+};
+
+export type AgentResponses = {
+  start: {
+    place_name: string;
+    opening_language: SarvamLanguage;
+    delivery_notes: string;
+    route_summary: string;
+    waypoint_count: number;
+  };
+  locate_driver: {
+    position: number;
+    label: string;
+    confidence: "high" | "medium" | "low";
+    reason: string;
+    next_instruction: string;
+  };
+  get_directions: {
+    steps: { position: number; label: string; instruction: string; distance_m?: number; turn?: string }[];
+    spoken: string;
+  };
+};
+
+export type CallContext = { call: GuidanceCall; place: Place; route: Route };
+
+export type FixtureData = {
+  places: Place[];
+  routes: Route[];
+  captures: Capture[];
+  calls?: GuidanceCall[];
+};

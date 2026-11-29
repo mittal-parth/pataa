@@ -1,0 +1,44 @@
+{
+  "id": "bac066d3-25c4-458a-8018-b4221b3f3735",
+  "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+  "status": "drafted",
+  "frames": [
+    {
+      "path": "frames/117058267100129.jpg",
+      "tMs": 0,
+      "coords": {
+        "lat": 12.960491601668,
+        "lng": 77.643377414921
+      },
+      "headingDeg": 101.33801269531
+    },
+    {
+      "path": "frames/966372163902716.jpg",
+      "tMs": 6000,
+      "coords": {
+        "lat": 12.960428573359,
+        "lng": 77.643656656371
+      },
+      "headingDeg": 103.59674072266
+    },
+    {
+      "path": "frames/2764441937151885.jpg",
+      "tMs": 12000,
+      "coords": {
+        "lat": 12.96025156976,
+        "lng": 77.644152715874
+      },
+      "headingDeg": 271.64630126953
+    },
+    {
+      "path": "frames/906672336730015.jpg",
+      "tMs": 17000,
+      "coords": {
+        "lat": 12.960170889166,
+        "lng": 77.644150567253
+      },
+      "headingDeg": 139.49002075195
+    }
+  ],
+  "narrationPath": "narration.mp3"
+}

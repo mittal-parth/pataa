@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.99 0.004 85);
+  --foreground: oklch(0.21 0.02 163);
+  --primary: oklch(0.32 0.08 163);
+  --primary-foreground: oklch(0.98 0.008 163);
+  --secondary: oklch(0.94 0.02 163);
+  --muted-foreground: oklch(0.43 0.02 163);
+  --border: oklch(0.87 0.012 163);
+  --destructive: oklch(0.47 0.18 25);
+  --destructive-foreground: oklch(0.99 0.005 25);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.19 0.018 163);
+  --foreground: oklch(0.95 0.01 163);
+  --primary: oklch(0.82 0.07 163);
+  --primary-foreground: oklch(0.21 0.02 163);
+  --secondary: oklch(0.29 0.03 163);
+  --muted-foreground: oklch(0.76 0.02 163);
+  --border: oklch(0.39 0.03 163);
+  --destructive: oklch(0.70 0.15 25);
+  --destructive-foreground: oklch(0.19 0.018 25);
+}
+
+body {
+  @apply min-h-dvh bg-background text-foreground antialiased;
+}

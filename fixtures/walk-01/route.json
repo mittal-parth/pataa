@@ -1,0 +1,102 @@
+{
+  "id": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+  "placeId": "a99d78e2-2986-40e4-803f-ced786d9e816",
+  "name": "Airport Road sidewalk to Gate 2",
+  "status": "ready",
+  "waypoints": [
+    {
+      "id": "a8afd587-9aef-4534-89f8-0f68d56888ed",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 0,
+      "label": "West driveway",
+      "instruction": "Head east on the Airport Road sidewalk, keeping Diamond District on your right.",
+      "visualDescription": "On Airport Road, a tall glass-fronted building and palm trees are visible beyond the metal railing.",
+      "coords": {
+        "lat": 12.9603514,
+        "lng": 77.6433038
+      },
+      "photoPath": "frames/117058267100129.jpg",
+      "headingDeg": 101.33801269531,
+      "indoor": false,
+      "source": "capture"
+    },
+    {
+      "id": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 1,
+      "label": "Second driveway crossing",
+      "instruction": "Cross the driveway on the sidewalk and keep going east.",
+      "visualDescription": "The stretch near the second driveway has shuttered storefronts under a large tree and a red-and-yellow metal railing along the road.",
+      "coords": {
+        "lat": 12.9603149,
+        "lng": 77.6436485
+      },
+      "photoPath": "frames/966372163902716.jpg",
+      "headingDeg": 103.59674072266,
+      "indoor": false,
+      "source": "capture"
+    },
+    {
+      "id": "25761a7b-1fff-4f47-824a-8b79882f1e18",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 2,
+      "label": "Gate 2 sidewalk turn",
+      "instruction": "Turn right off the sidewalk onto the driveway for Gate 2.",
+      "visualDescription": "Near the Gate 2 turn, a black iron fence and globe lamps stand in front of a grey stone and glass facade. The sidewalk is paved in red and grey.",
+      "coords": {
+        "lat": 12.9602475,
+        "lng": 77.644167
+      },
+      "photoPath": "frames/2764441937151885.jpg",
+      "headingDeg": 271.64630126953,
+      "indoor": false,
+      "source": "capture"
+    },
+    {
+      "id": "f27f398b-1cc3-4638-8157-9156a5bdfeff",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 3,
+      "label": "Diamond District Gate 2",
+      "instruction": "Stop at Gate 2 and check in with security.",
+      "visualDescription": "An open black metal gate has a white sign reading GATE-2. A dark stone booth and raised green flower beds sit just inside.",
+      "coords": {
+        "lat": 12.960217,
+        "lng": 77.644165
+      },
+      "photoPath": "frames/906672336730015.jpg",
+      "headingDeg": 139.49002075195,
+      "indoor": false,
+      "source": "capture"
+    },
+    {
+      "label": "Lobby reception",
+      "instruction": "If security directs you inside, check in at the reception desk.",
+      "visualDescription": "A reception desk in the sample lobby.",
+      "id": "395ad0af-facf-4c30-8539-5d537cbbee0a",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 4,
+      "indoor": true,
+      "source": "manual"
+    },
+    {
+      "label": "Lobby lifts",
+      "instruction": "Take the lift and press the button for floor four.",
+      "visualDescription": "A bank of lifts and a panel with a button marked four.",
+      "id": "1e93b405-2a5f-4b8f-8339-f48228369785",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 5,
+      "indoor": true,
+      "source": "manual"
+    },
+    {
+      "label": "Fourth-floor lift landing",
+      "instruction": "Wait at the lift landing and ask the Owner to meet you.",
+      "visualDescription": "The sample lift landing on floor four.",
+      "id": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4",
+      "routeId": "eff5cc74-87ee-4ea6-8093-1cf2c338b48e",
+      "position": 6,
+      "indoor": true,
+      "source": "manual"
+    }
+  ]
+}

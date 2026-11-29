@@ -12,7 +12,7 @@ An Owner records a walk from a findable Start, such as a society gate, to their 
 |---|---|
 | App | Next.js 16 App Router, TypeScript, Tailwind v4, shadcn, pnpm, light and dark themes, mobile first, installable PWA with no offline mode |
 | Hosting | Vercel from day one. Sarvam's hooks and tools call the Vercel URL. Use a cloudflared tunnel only when debugging locally |
-| Auth | Supabase. Google in production; email and password in dev only (`PATAA_DEV_EMAIL` / `PATAA_DEV_PASS`) |
+| Auth | Supabase. Google in production; email and password in dev only (`BINDU_DEV_EMAIL` / `BINDU_DEV_PASS`) |
 | Data | One hosted Supabase project: Postgres with PostGIS, Storage for frames and narration audio, migrations in the repo. No raw video is stored |
 | Maps | MapLibre with OpenStreetMap through mapcn; a satellite layer for narrow lanes. No Google Maps |
 | Capture | In-app recording. Still frames are taken from the live camera about every 2 s or 5 m, each with GPS and heading. An audio track holds the narration |
@@ -155,7 +155,7 @@ Present now: `SARVAM_API_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_A
 
 Still needed:
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` (Phase 0)
-- `PATAA_DEV_EMAIL` and `PATAA_DEV_PASS` (Stream 2, step 1)
+- `BINDU_DEV_EMAIL` and `BINDU_DEV_PASS` (Stream 2, step 1)
 - `MAPILLARY_ACCESS_TOKEN` (Phase 0, sample data)
 - `SARVAM_TOOL_SECRET` (Stream 1, step 1)
 - `SARVAM_APP_VERSION` and the Vobiz `SARVAM_CONNECTION_ID` / `SARVAM_AGENT_PHONE` (Stream 1, step 5)

@@ -1,0 +1,110 @@
+{
+  "name": "Diamond District",
+  "routeName": "Airport Road sidewalk to Gate 2",
+  "osmWayIds": [
+    1319846969,
+    1316342347
+  ],
+  "landmarks": [
+    {
+      "name": "Axis Bank ATM",
+      "osmNodeId": 312509585,
+      "coords": {
+        "lat": 12.9601353,
+        "lng": 77.6431187
+      }
+    },
+    {
+      "name": "Dena Bank",
+      "osmNodeId": 3761395482,
+      "coords": {
+        "lat": 12.9600676,
+        "lng": 77.6447244
+      }
+    },
+    {
+      "name": "Just Bake",
+      "osmNodeId": 3761384035,
+      "coords": {
+        "lat": 12.9600729,
+        "lng": 77.644947
+      }
+    },
+    {
+      "name": "HDFC Bank ATM",
+      "osmNodeId": 3761418961,
+      "coords": {
+        "lat": 12.9600667,
+        "lng": 77.6450929
+      }
+    }
+  ],
+  "outdoorWaypoints": [
+    {
+      "osmNodeId": 12183702227,
+      "mapillaryId": "117058267100129",
+      "tMs": 0,
+      "coords": {
+        "lat": 12.9603514,
+        "lng": 77.6433038
+      },
+      "label": "West driveway",
+      "instruction": "Head east on the Airport Road sidewalk, keeping Diamond District on your right.",
+      "visualDescription": "On Airport Road, a tall glass-fronted building and palm trees are visible beyond the metal railing."
+    },
+    {
+      "osmNodeId": 12183702228,
+      "mapillaryId": "966372163902716",
+      "tMs": 6000,
+      "coords": {
+        "lat": 12.9603149,
+        "lng": 77.6436485
+      },
+      "label": "Second driveway crossing",
+      "instruction": "Cross the driveway on the sidewalk and keep going east.",
+      "visualDescription": "The stretch near the second driveway has shuttered storefronts under a large tree and a red-and-yellow metal railing along the road."
+    },
+    {
+      "osmNodeId": 12183702210,
+      "mapillaryId": "2764441937151885",
+      "tMs": 12000,
+      "coords": {
+        "lat": 12.9602475,
+        "lng": 77.644167
+      },
+      "label": "Gate 2 sidewalk turn",
+      "instruction": "Turn right off the sidewalk onto the driveway for Gate 2.",
+      "visualDescription": "Near the Gate 2 turn, a black iron fence and globe lamps stand in front of a grey stone and glass facade. The sidewalk is paved in red and grey."
+    },
+    {
+      "osmNodeId": 12183702212,
+      "mapillaryId": "906672336730015",
+      "tMs": 17000,
+      "coords": {
+        "lat": 12.960217,
+        "lng": 77.644165
+      },
+      "label": "Diamond District Gate 2",
+      "instruction": "Stop at Gate 2 and check in with security.",
+      "visualDescription": "An open black metal gate has a white sign reading GATE-2. A dark stone booth and raised green flower beds sit just inside."
+    }
+  ],
+  "indoorWaypoints": [
+    {
+      "label": "Lobby reception",
+      "instruction": "If security directs you inside, check in at the reception desk.",
+      "visualDescription": "A reception desk in the sample lobby."
+    },
+    {
+      "label": "Lobby lifts",
+      "instruction": "Take the lift and press the button for floor four.",
+      "visualDescription": "A bank of lifts and a panel with a button marked four."
+    },
+    {
+      "label": "Fourth-floor lift landing",
+      "instruction": "Wait at the lift landing and ask the Owner to meet you.",
+      "visualDescription": "The sample lift landing on floor four."
+    }
+  ],
+  "narration": "मैं sidewalk पर पहली driveway के पास खड़ा हूँ। अब सीधा आगे चल रहा हूँ। दूसरी driveway cross कर ली। आगे gate की driveway दिख रही है। यहाँ right turn लेना है और security पर check in करना है। अंदर जाने को कहें तो lobby reception पर रुकना है। फिर lift में fourth floor दबाना है। Fourth floor पर बाहर आकर landing पर wait करना है।"
+}

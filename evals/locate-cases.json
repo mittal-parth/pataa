@@ -1,0 +1,282 @@
+[
+  {
+    "id": "en-IN-01",
+    "language": "en-IN",
+    "description": "I’m near the west driveway, on the ATM side of Diamond District.",
+    "expectedPosition": 0,
+    "expectedWaypointId": "a8afd587-9aef-4534-89f8-0f68d56888ed"
+  },
+  {
+    "id": "en-IN-02",
+    "language": "en-IN",
+    "description": "I’m standing where the first driveway joins the Airport Road sidewalk.",
+    "expectedPosition": 0,
+    "expectedWaypointId": "a8afd587-9aef-4534-89f8-0f68d56888ed"
+  },
+  {
+    "id": "en-IN-03",
+    "language": "en-IN",
+    "description": "I just reached the second driveway crossing, east of where I started.",
+    "expectedPosition": 1,
+    "expectedWaypointId": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09"
+  },
+  {
+    "id": "en-IN-04",
+    "language": "en-IN",
+    "description": "I'm on the sidewalk with a second driveway cutting across it.",
+    "expectedPosition": 1,
+    "expectedWaypointId": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09"
+  },
+  {
+    "id": "en-IN-05",
+    "language": "en-IN",
+    "description": "I'm on the sidewalk where I'm supposed to turn right for Gate 2.",
+    "expectedPosition": 2,
+    "expectedWaypointId": "25761a7b-1fff-4f47-824a-8b79882f1e18"
+  },
+  {
+    "id": "en-IN-06",
+    "language": "en-IN",
+    "description": "I haven't reached the security gate yet. I can see its driveway branching off to my right.",
+    "expectedPosition": 2,
+    "expectedWaypointId": "25761a7b-1fff-4f47-824a-8b79882f1e18"
+  },
+  {
+    "id": "en-IN-07",
+    "language": "en-IN",
+    "description": "I'm at the Gate 2 barrier, waiting for security to let me in.",
+    "expectedPosition": 3,
+    "expectedWaypointId": "f27f398b-1cc3-4638-8157-9156a5bdfeff"
+  },
+  {
+    "id": "en-IN-08",
+    "language": "en-IN",
+    "description": "I'm inside the lobby, standing in front of the reception desk.",
+    "expectedPosition": 4,
+    "expectedWaypointId": "395ad0af-facf-4c30-8539-5d537cbbee0a"
+  },
+  {
+    "id": "en-IN-09",
+    "language": "en-IN",
+    "description": "I’m by the lifts downstairs and can see the button for floor four.",
+    "expectedPosition": 5,
+    "expectedWaypointId": "1e93b405-2a5f-4b8f-8339-f48228369785"
+  },
+  {
+    "id": "en-IN-10",
+    "language": "en-IN",
+    "description": "I took the lift to the fourth floor. I'm outside it at the landing.",
+    "expectedPosition": 6,
+    "expectedWaypointId": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4"
+  },
+  {
+    "id": "hi-IN-01",
+    "language": "hi-IN",
+    "description": "मैं एयरपोर्ट रोड के फुटपाथ पर पहली गाड़ी वाली राह के मुहाने पर हूँ।",
+    "expectedPosition": 0,
+    "expectedWaypointId": "a8afd587-9aef-4534-89f8-0f68d56888ed"
+  },
+  {
+    "id": "hi-IN-02",
+    "language": "hi-IN",
+    "description": "मैं वहाँ हूँ जहाँ दूसरी गाड़ी वाली राह फुटपाथ को काटती है।",
+    "expectedPosition": 1,
+    "expectedWaypointId": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09"
+  },
+  {
+    "id": "hi-IN-03",
+    "language": "hi-IN",
+    "description": "मैं अभी फुटपाथ पर हूँ, यहाँ से गेट नंबर दो के लिए दाहिने मुड़ना है क्या?",
+    "expectedPosition": 2,
+    "expectedWaypointId": "25761a7b-1fff-4f47-824a-8b79882f1e18"
+  },
+  {
+    "id": "hi-IN-04",
+    "language": "hi-IN",
+    "description": "मैं गेट नंबर दो पर चौकीदार के पास खड़ा हूँ।",
+    "expectedPosition": 3,
+    "expectedWaypointId": "f27f398b-1cc3-4638-8157-9156a5bdfeff"
+  },
+  {
+    "id": "hi-IN-05",
+    "language": "hi-IN",
+    "description": "दूसरे नंबर वाले फाटक की रोक के सामने हूँ।",
+    "expectedPosition": 3,
+    "expectedWaypointId": "f27f398b-1cc3-4638-8157-9156a5bdfeff"
+  },
+  {
+    "id": "hi-IN-06",
+    "language": "hi-IN",
+    "description": "मैं अंदर स्वागत कक्ष की मेज़ के सामने खड़ा हूँ।",
+    "expectedPosition": 4,
+    "expectedWaypointId": "395ad0af-facf-4c30-8539-5d537cbbee0a"
+  },
+  {
+    "id": "hi-IN-07",
+    "language": "hi-IN",
+    "description": "नीचे पहुँच गया, यहाँ स्वागत करने वाले कर्मचारी बैठे हैं।",
+    "expectedPosition": 4,
+    "expectedWaypointId": "395ad0af-facf-4c30-8539-5d537cbbee0a"
+  },
+  {
+    "id": "hi-IN-08",
+    "language": "hi-IN",
+    "description": "मैं नीचे लिफ़्ट के सामने हूँ, चौथी मंज़िल का बटन दिख रहा है।",
+    "expectedPosition": 5,
+    "expectedWaypointId": "1e93b405-2a5f-4b8f-8339-f48228369785"
+  },
+  {
+    "id": "hi-IN-09",
+    "language": "hi-IN",
+    "description": "लिफ़्ट से चौथी मंज़िल पर निकल चुका हूँ।",
+    "expectedPosition": 6,
+    "expectedWaypointId": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4"
+  },
+  {
+    "id": "hi-IN-10",
+    "language": "hi-IN",
+    "description": "मैं चार नंबर की मंज़िल पर लिफ़्ट के बाहर इंतज़ार कर रहा हूँ।",
+    "expectedPosition": 6,
+    "expectedWaypointId": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4"
+  },
+  {
+    "id": "hinglish-01",
+    "language": "hinglish",
+    "description": "Airport Road pe first driveway ke paas hoon, Axis ATM wali side.",
+    "expectedPosition": 0,
+    "expectedWaypointId": "a8afd587-9aef-4534-89f8-0f68d56888ed"
+  },
+  {
+    "id": "hinglish-02",
+    "language": "hinglish",
+    "description": "Abhi start par hi hoon, west driveway aur footpath ke junction pe.",
+    "expectedPosition": 0,
+    "expectedWaypointId": "a8afd587-9aef-4534-89f8-0f68d56888ed"
+  },
+  {
+    "id": "hinglish-03",
+    "language": "hinglish",
+    "description": "Society right mein hai, ab second driveway cross kar raha hoon.",
+    "expectedPosition": 1,
+    "expectedWaypointId": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09"
+  },
+  {
+    "id": "hinglish-04",
+    "language": "hinglish",
+    "description": "Footpath se Gate 2 ka right turn dikh raha hai, abhi gate tak nahi gaya.",
+    "expectedPosition": 2,
+    "expectedWaypointId": "25761a7b-1fff-4f47-824a-8b79882f1e18"
+  },
+  {
+    "id": "hinglish-05",
+    "language": "hinglish",
+    "description": "Main Gate 2 ke barrier pe hoon, security wale se baat kar raha hoon.",
+    "expectedPosition": 3,
+    "expectedWaypointId": "f27f398b-1cc3-4638-8157-9156a5bdfeff"
+  },
+  {
+    "id": "hinglish-06",
+    "language": "hinglish",
+    "description": "Gate se andar aa gaya, lobby reception ke counter par hoon.",
+    "expectedPosition": 4,
+    "expectedWaypointId": "395ad0af-facf-4c30-8539-5d537cbbee0a"
+  },
+  {
+    "id": "hinglish-07",
+    "language": "hinglish",
+    "description": "Ground floor pe lifts mil gayi, four ka button dikh raha hai.",
+    "expectedPosition": 5,
+    "expectedWaypointId": "1e93b405-2a5f-4b8f-8339-f48228369785"
+  },
+  {
+    "id": "hinglish-08",
+    "language": "hinglish",
+    "description": "Abhi lobby ke lift bank ke paas hoon, upar nahi gaya.",
+    "expectedPosition": 5,
+    "expectedWaypointId": "1e93b405-2a5f-4b8f-8339-f48228369785"
+  },
+  {
+    "id": "hinglish-09",
+    "language": "hinglish",
+    "description": "Fourth floor aa gaya. Lift se nikal ke landing pe wait kar raha hoon.",
+    "expectedPosition": 6,
+    "expectedWaypointId": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4"
+  },
+  {
+    "id": "hinglish-10",
+    "language": "hinglish",
+    "description": "Char number floor pe lift ke bahar khada hoon.",
+    "expectedPosition": 6,
+    "expectedWaypointId": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4"
+  },
+  {
+    "id": "kn-IN-01",
+    "language": "kn-IN",
+    "description": "ನಾನು ವಿಮಾನ ನಿಲ್ದಾಣ ರಸ್ತೆಯ ಪಾದಚಾರಿ ಮಾರ್ಗದಲ್ಲಿ ಮೊದಲ ವಾಹನ ದಾರಿಯ ಬಳಿ ಇದ್ದೇನೆ.",
+    "expectedPosition": 0,
+    "expectedWaypointId": "a8afd587-9aef-4534-89f8-0f68d56888ed"
+  },
+  {
+    "id": "kn-IN-02",
+    "language": "kn-IN",
+    "description": "ಎರಡನೇ ವಾಹನ ದಾರಿ ಪಾದಚಾರಿ ಮಾರ್ಗವನ್ನು ದಾಟುವ ಜಾಗದಲ್ಲಿದ್ದೇನೆ.",
+    "expectedPosition": 1,
+    "expectedWaypointId": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09"
+  },
+  {
+    "id": "kn-IN-03",
+    "language": "kn-IN",
+    "description": "ನಾನು ಎರಡನೇ ವಾಹನ ಪ್ರವೇಶದ ದಾರಿಯನ್ನು ಈಗಷ್ಟೇ ದಾಟುತ್ತಿದ್ದೇನೆ.",
+    "expectedPosition": 1,
+    "expectedWaypointId": "2ba47608-1c69-47ec-8b8a-c0a34f5b2e09"
+  },
+  {
+    "id": "kn-IN-04",
+    "language": "kn-IN",
+    "description": "ಎರಡನೇ ಗೇಟಿಗೆ ಹೋಗಲು ಬಲಕ್ಕೆ ತಿರುಗುವ ಜಾಗದಲ್ಲಿ, ಇನ್ನೂ ಪಾದಚಾರಿ ಮಾರ್ಗದಲ್ಲೇ ಇದ್ದೇನೆ.",
+    "expectedPosition": 2,
+    "expectedWaypointId": "25761a7b-1fff-4f47-824a-8b79882f1e18"
+  },
+  {
+    "id": "kn-IN-05",
+    "language": "kn-IN",
+    "description": "ಎರಡನೇ ಗೇಟಿನ ದಾರಿ ಬಲಕ್ಕೆ ಕಾಣುತ್ತಿದೆ, ಇನ್ನೂ ಗೇಟಿನ ಹತ್ತಿರ ಹೋಗಿಲ್ಲ.",
+    "expectedPosition": 2,
+    "expectedWaypointId": "25761a7b-1fff-4f47-824a-8b79882f1e18"
+  },
+  {
+    "id": "kn-IN-06",
+    "language": "kn-IN",
+    "description": "ಎರಡನೇ ಗೇಟಿನ ತಡೆಗಂಬದ ಮುಂದೆ ಕಾವಲುಗಾರರ ಬಳಿ ನಿಂತಿದ್ದೇನೆ.",
+    "expectedPosition": 3,
+    "expectedWaypointId": "f27f398b-1cc3-4638-8157-9156a5bdfeff"
+  },
+  {
+    "id": "kn-IN-07",
+    "language": "kn-IN",
+    "description": "ಒಳಗೆ ಬಂದು ಸ್ವಾಗತ ಮೇಜಿನ ಎದುರು ನಿಂತಿದ್ದೇನೆ.",
+    "expectedPosition": 4,
+    "expectedWaypointId": "395ad0af-facf-4c30-8539-5d537cbbee0a"
+  },
+  {
+    "id": "kn-IN-08",
+    "language": "kn-IN",
+    "description": "ಕೆಳಮಹಡಿಯ ಲಿಫ್ಟ್ ಬಳಿ ಇದ್ದೇನೆ, ನಾಲ್ಕನೇ ಮಹಡಿಯ ಗುಂಡಿ ಕಾಣುತ್ತಿದೆ.",
+    "expectedPosition": 5,
+    "expectedWaypointId": "1e93b405-2a5f-4b8f-8339-f48228369785"
+  },
+  {
+    "id": "kn-IN-09",
+    "language": "kn-IN",
+    "description": "ಲಾಬಿಯಲ್ಲಿ ಲಿಫ್ಟ್‌ಗಳ ಮುಂದೆ ಕಾಯುತ್ತಿದ್ದೇನೆ, ಇನ್ನೂ ಮೇಲಕ್ಕೆ ಹೋಗಿಲ್ಲ.",
+    "expectedPosition": 5,
+    "expectedWaypointId": "1e93b405-2a5f-4b8f-8339-f48228369785"
+  },
+  {
+    "id": "kn-IN-10",
+    "language": "kn-IN",
+    "description": "ನಾಲ್ಕನೇ ಮಹಡಿಗೆ ಬಂದಿದ್ದೇನೆ, ಲಿಫ್ಟ್‌ನಿಂದ ಇಳಿದು ಹೊರಗೆ ಕಾಯುತ್ತಿದ್ದೇನೆ.",
+    "expectedPosition": 6,
+    "expectedWaypointId": "3ca3be9a-f1e3-4644-8f3d-16ad5a944ca4"
+  }
+]
