@@ -29,7 +29,7 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
               <Dialog.Close asChild><Button variant="ghost">Close</Button></Dialog.Close>
             </div>
             <Dialog.Description className="mt-2 mb-4 text-sm text-muted-foreground">
-              Choose the route the driver should follow and enter their phone number. This dashboard saves a fixture call.
+              Choose the route the driver should follow and enter their phone number. For now, this saves a call record without dialing.
             </Dialog.Description>
             <form className="grid gap-4" action={submitPhone}>
               <label className="grid gap-1 text-sm font-medium">Route

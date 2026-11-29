@@ -1,4 +1,4 @@
-/** Bounds media held by the fixture server and each request. */
+/** Bounds private capture media and each upload request. */
 export const captureLimits = {
   frameCount: 120,
   frameBytes: 256 * 1024,

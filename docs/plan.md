@@ -149,6 +149,13 @@ Steps 2–5 can run in parallel once step 1 is done.
 3. Walk one real Route on a phone, end to end. Add it to the evals as `walk-02`.
 4. Tune the prompt against the evals and test calls, then rehearse the demo.
 
+### Supabase store rollout and Stream 1 handoff
+
+- Apply the migrations in `supabase/migrations/` in order before deploying this dashboard. On a project that already has the Phase 0 schema, apply only the new Phase 2 migration. The process-local fixture changes do not migrate; “Open sample place” creates a durable sample for the signed-in Owner.
+- The dashboard uses the signed-in Owner's Supabase session. Authenticated agent endpoints use the server-only `getAgentStore()` and require `SUPABASE_SECRET_KEY` in addition to the existing agent credentials. Keep `FixtureStore` for test and eval injection, not runtime request handlers.
+- When Stream 1 lands, inject `getAgentStore()` in its authenticated tool, completion, and outbound paths. Replace the placeholder builder in the capture route with Stream 1 drafting, using `downloadCaptureMedia` to read the private bucket-qualified keys in `Capture.frames` and `Capture.narrationPath`. Publish the resulting waypoints with `finishCapture`, which checks that the upload has not changed and exposes the route and completed capture together.
+- Verify against a migrated, disposable local Supabase stack: set the Supabase variables from `.env.example` and run `PATAA_TEST_SUPABASE=1 pnpm test`. To verify the browser flow, set the development sign-in variables for a fresh test Owner and run `PATAA_TEST_HOSTED_AUTH=1 pnpm test:e2e`.
+
 ## Environment variables
 
 Present now: `SARVAM_API_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_APP_ID`, `SARVAM_MODEL_API_KEY`.

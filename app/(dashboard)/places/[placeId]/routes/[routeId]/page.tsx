@@ -2,14 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RouteEditor } from "@/components/dashboard/route-editor";
 import { requirePlace } from "@/lib/dashboard";
-import { fixtureStore } from "@/lib/store/fixture";
+import { getDashboardStore } from "@/lib/store/server";
 import { saveRoute } from "../../../../actions";
 
 /** Opens the saved Route editor for an Owner. */
 export default async function RoutePage({ params }: { params: Promise<{ placeId: string; routeId: string }> }) {
   const { placeId, routeId } = await params;
   const place = await requirePlace(placeId);
-  const route = await fixtureStore.getRoute(routeId);
+  const store = await getDashboardStore();
+  const route = await store.getRoute(routeId);
   if (!route || route.placeId !== placeId) notFound();
 
   return (
