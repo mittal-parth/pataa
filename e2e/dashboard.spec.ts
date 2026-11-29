@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 test("serves the dashboard manifest and app icons", async ({ request }) => {
@@ -23,9 +24,9 @@ test("keeps dashboard pages and capture uploads behind sign-in", async ({ reques
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader"] } });
 
-test("creates a Place, edits the sample Route, records a walk, and starts fixture calls", async ({ page, context }) => {
+test("creates a Place, edits the sample Route, records a walk, and persists a test call", async ({ page, context }) => {
   test.setTimeout(90_000);
-  test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires the hosted development account");
+  test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires a migrated Supabase stack and development account");
   const email = process.env.BINDU_DEV_EMAIL;
   const password = process.env.BINDU_DEV_PASS;
   if (!email || !password) throw new Error("Set BINDU_DEV_EMAIL and BINDU_DEV_PASS to run this test.");
@@ -110,19 +111,31 @@ test("creates a Place, edits the sample Route, records a walk, and starts fixtur
     });
     expect(agentStart.ok()).toBe(true);
     expect(await agentStart.json()).toMatchObject({ place_name: "Diamond District", waypoint_count: 7 });
+    const locate = await page.request.post("/api/agent/locate", {
+      data: { call_id: callId, description: "I see the gate." },
+      headers: { authorization: "Bearer playwright-fixture-secret" },
+    });
+    expect(await locate.json()).toMatchObject({ position: 0, confidence: "low" });
+    const directions = await page.request.post("/api/agent/directions", {
+      data: { call_id: callId, from_position: 6 },
+      headers: { authorization: "Bearer playwright-fixture-secret" },
+    });
+    expect(await directions.json()).toMatchObject({ steps: [{ position: 6, label: "Fourth-floor lift landing" }] });
+
+    const interactionId = `dashboard-e2e-${randomUUID()}`;
     const completion = await page.request.post("/api/webhooks/sarvam", {
-      data: { interaction_id: "dashboard-e2e-interaction", status: "connected", duration: 14, webhook_config: { metadata: { call_id: callId } } },
+      data: { interaction_id: interactionId, status: "connected", duration: 14, webhook_config: { metadata: { call_id: callId } } },
       headers: { authorization: "Bearer playwright-fixture-secret" },
     });
     expect(completion.status()).toBe(204);
     await page.reload();
-    await expect(page.getByRole("list", { name: "Call history" }).getByText("dashboard-e2e-interaction")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", "https://example.test/calls/dashboard-e2e-interaction");
+    await expect(page.getByRole("list", { name: "Call history" }).getByText(interactionId)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", `https://example.test/calls/${interactionId}`);
     await page.getByRole("button", { name: "Guide a driver" }).click();
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Driver phone number").fill("+12025550123");
     await sheet.getByRole("button", { name: "Start call" }).click();
-    await expect(sheet.getByText("Fixture call saved. No phone call was placed.")).toBeVisible();
+    await expect(sheet.getByText("Call saved for testing. No phone call was placed.")).toBeVisible();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("list", { name: "Call history" }).getByText("+12025550123")).toBeVisible();
 
@@ -136,6 +149,7 @@ test("creates a Place, edits the sample Route, records a walk, and starts fixtur
     await page.getByRole("button", { name: "Stop recording" }).click();
     await expect(page.getByRole("heading", { name: "Edit route" })).toBeVisible();
     await expect(page.getByLabel("Route status")).toHaveValue("draft");
+    await page.reload();
     const frame = page.getByRole("img", { name: "View at waypoint 1" });
     await expect(frame).toBeVisible();
     const framePath = (await frame.getAttribute("src"))!;

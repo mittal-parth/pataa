@@ -3,14 +3,15 @@ import { DriverCalls } from "@/components/dashboard/driver-calls";
 import { PlaceForm } from "@/components/dashboard/place-form";
 import { Button } from "@/components/ui/button";
 import { requirePlace } from "@/lib/dashboard";
-import { fixtureStore } from "@/lib/store/fixture";
+import { getDashboardStore } from "@/lib/store/server";
 import { savePlace, startCall } from "../../actions";
 
 /** Shows Place details, Routes, and call history for the signed-in Owner. */
 export default async function PlacePage({ params }: { params: Promise<{ placeId: string }> }) {
   const { placeId } = await params;
   const place = await requirePlace(placeId);
-  const [routes, calls] = await Promise.all([fixtureStore.listRoutes(placeId), fixtureStore.listCalls(placeId)]);
+  const store = await getDashboardStore();
+  const [routes, calls] = await Promise.all([store.listRoutes(placeId), store.listCalls(placeId)]);
   const readyRoutes = routes.filter(({ status, waypoints }) => status === "ready" && waypoints.length > 0);
   const base = `/places/${placeId}`;
   const sarvamLogUrl = process.env.SARVAM_CALL_LOG_URL_TEMPLATE;

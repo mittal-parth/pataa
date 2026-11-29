@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { requireOwner } from "@/lib/dashboard";
-import { fixtureStore, walkFixture } from "@/lib/store/fixture";
+import { walkFixture } from "@/lib/store/fixture";
+import { getDashboardStore } from "@/lib/store/server";
 import { addSamplePlace } from "./actions";
 
 /** Lists Places and lets new Owners try an editable copy of the sample Route. */
 export default async function Home() {
   const ownerId = await requireOwner();
-  const places = await fixtureStore.listPlaces(ownerId);
+  const store = await getDashboardStore();
+  const places = await store.listPlaces(ownerId);
   const [samplePlace] = walkFixture.places;
 
   return (

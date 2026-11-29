@@ -1,7 +1,6 @@
-/** Fixture-backed handlers for exercising the Phase 0 HTTP contract. */
+/** Placeholder handlers for exercising the Phase 0 HTTP contract. */
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { fixtureStore } from "@/lib/store/fixture";
 import type { Store } from "@/lib/store";
 import type { AgentResponses, CallContext, Capture, Route, ToolCallLog } from "@/lib/types";
 
@@ -34,7 +33,7 @@ function authenticate(request: Request) {
   }
 }
 
-/** Finds the Place and Route for an active fixture call. */
+/** Finds the Place and Route for an active call. */
 async function getCallContext(store: Store, callId: string, now: number): Promise<CallContext | undefined> {
   const call = await store.getCall(callId);
   if (!call) return;
@@ -48,7 +47,7 @@ async function getCallContext(store: Store, callId: string, now: number): Promis
 }
 
 /** Handles requests authenticated by Sarvam and logs outcomes for known calls. */
-export async function handleAgentTool(tool: ToolCallLog["tool"], request: Request, store: Store = fixtureStore) {
+export async function handleAgentTool(tool: ToolCallLog["tool"], request: Request, store?: Store) {
   const authError = authenticate(request);
   if (authError) return authError;
 
@@ -58,6 +57,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
   const parsedCall = callRequest.safeParse(body);
   if (!parsedCall.success) return Response.json({ error: "Invalid call_id" }, { status: 400 });
 
+  store ??= (await import("@/lib/store/server")).getAgentStore();
   const callId = parsedCall.data.call_id;
   const context = await getCallContext(store, callId, now);
   if (!context) return Response.json({ error: "Active call not found" }, { status: 404 });
@@ -129,14 +129,15 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
   return Response.json(output, { status });
 }
 
-/** Exercises the outbound completion payload against a fixture call. */
-export async function handleSarvamCompletion(request: Request, store: Store = fixtureStore) {
+/** Exercises the outbound completion payload against a stored call. */
+export async function handleSarvamCompletion(request: Request, store?: Store) {
   const authError = authenticate(request);
   if (authError) return authError;
 
   const parsed = completion.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid completion payload" }, { status: 400 });
 
+  store ??= (await import("@/lib/store/server")).getAgentStore();
   const { interaction_id: interactionId, status, duration, webhook_config: webhookConfig } = parsed.data;
   const callId = webhookConfig?.metadata?.call_id;
   const call = callId
@@ -156,8 +157,8 @@ export async function handleSarvamCompletion(request: Request, store: Store = fi
 }
 
 /** Exercises the outbound call contract without contacting a phone provider. */
-export async function placeCall(callId: string, driverPhone: string) {
-  const call = await fixtureStore.getCall(callId);
+export async function placeCall(callId: string, driverPhone: string, store: Store) {
+  const call = await store.getCall(callId);
   if (call?.mode !== "phone" || call.driverPhone !== driverPhone) {
     throw new Error("Phone call record not found");
   }

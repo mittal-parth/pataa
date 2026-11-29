@@ -9,7 +9,7 @@ import type { LatLng, WalkRecording } from "@/lib/types";
 const frameIntervalMs = 2000;
 const degrees = Math.PI / 180;
 
-/** Sends one fixture request and retries transport and server failures once. */
+/** Sends one capture request and retries transport and server failures once. */
 async function captureRequest(url: string, options: RequestInit) {
   for (let attempt = 0; ; attempt += 1) {
     let response: Response;
@@ -145,7 +145,7 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
     }
   }
 
-  /** Obtains device permission and starts a new private fixture capture. */
+  /** Obtains device permission and starts a new private capture. */
   async function start() {
     setError("");
     setGps("Waiting for GPS");

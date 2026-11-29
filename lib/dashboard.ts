@@ -2,7 +2,7 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getOwnerId } from "@/lib/auth";
-import { fixtureStore } from "@/lib/store/fixture";
+import { getDashboardStore } from "@/lib/store/server";
 
 export const coordinates = z.object({
   lat: z.number().min(-90).max(90),
@@ -19,7 +19,8 @@ export async function requireOwner() {
 
 /** Loads a Place only if it belongs to the given Owner. */
 export async function findOwnedPlace(ownerId: string, placeId: string) {
-  const place = await fixtureStore.getPlace(placeId);
+  const store = await getDashboardStore();
+  const place = await store.getPlace(placeId);
   return place?.ownerId === ownerId ? place : undefined;
 }
 
