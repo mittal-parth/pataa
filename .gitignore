@@ -1,0 +1,4 @@
+.env
+.claude/.cc-writes/
+.DS_Store
+node_modules/

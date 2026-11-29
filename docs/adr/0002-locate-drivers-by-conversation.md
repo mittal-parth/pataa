@@ -1,0 +1,3 @@
+# Locate Drivers by what they describe, not by their GPS
+
+A phone call gives Pataa no access to the Driver's coordinates. During a Guidance call, the agent therefore works out where the Driver is with tools. One matches what the Driver says they can see against Waypoint photo descriptions. Another looks up spots the Driver names on OpenStreetMap and finds the nearest Waypoint. Directions are then built from Waypoint order and coordinates. We rejected texting the Driver a location-sharing link for now: it adds friction during the call, and commercial SMS in India needs DLT template registration.
