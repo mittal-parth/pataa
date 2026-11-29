@@ -20,6 +20,7 @@ After sign-in, `/` opens the Owner's Places. Open the Account menu to sign out.
 
 Push a separate GitHub branch to trigger an automatic Vercel preview. Keep `main` off-limits for direct pushes and use the GitHub integration for deployments.
 
-## Pull request media
+## Pull requests
 
-Use GitHub attachments or stable URLs reviewers can open. Embed screenshots as Markdown images and link to recordings. Verify the media from the published pull request.
+- Describe what changed and how it was tested in simple English bullet points. Leave code blocks out of the description.
+- Include screenshots for visible changes when they help reviewers. Use GitHub attachments or stable URLs, embed screenshots as Markdown images, and link to recordings. Verify the media from the published pull request.
