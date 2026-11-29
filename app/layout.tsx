@@ -6,6 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Pataa",
   description: "Guide a delivery driver from a familiar spot to your door.",
+  icons: { icon: "/pataa-192.png", apple: "/pataa-192.png" },
 };
 
 /** Applies the shared application theme. */

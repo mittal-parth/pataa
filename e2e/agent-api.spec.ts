@@ -18,4 +18,10 @@ test("serves the fixture through the agent HTTP routes", async ({ request }) => 
   const directions = await request.post("/api/agent/directions", { data: { ...data, from_position: 6 }, headers });
   expect(directions.ok()).toBe(true);
   expect(await directions.json()).toMatchObject({ steps: [{ position: 6, label: "Fourth-floor lift landing" }] });
+
+  const completion = await request.post("/api/webhooks/sarvam", {
+    data: { interaction_id: "phase-0-demo", status: "connected", duration: 14 },
+    headers,
+  });
+  expect(completion.status()).toBe(204);
 });
