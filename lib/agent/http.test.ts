@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FixtureStore, walkFixture, demoCallId } from "@/lib/store/fixture";
-import { handleAgentTool, handleSarvamCompletion } from "./agent-stubs";
+import { handleAgentTool, handleSarvamCompletion } from "./http";
 
 const testSecret = "fixture-only-secret";
 const [place] = walkFixture.places;
@@ -10,6 +10,7 @@ const store = new FixtureStore(walkFixture);
 
 beforeEach(async () => {
   vi.stubEnv("SARVAM_TOOL_SECRET", testSecret);
+  vi.stubEnv("SARVAM_MODEL_API_KEY", "");
   await store.saveCall({
     id: demoCallId,
     placeId: place.id,
@@ -56,7 +57,11 @@ test("starts a call and gives directions from the requested Waypoint", async () 
   const start = await handleAgentTool("start", request({ call_id: demoCallId }), store);
   expect(await start.json()).toMatchObject({ place_name: place.name, waypoint_count: route.waypoints.length });
   const directions = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: 1 }), store);
-  expect(await directions.json()).toMatchObject({
+  const response = await directions.json();
+  expect(response.steps[0].distance_m).toBeGreaterThan(0);
+  expect(response.steps[1].turn).toBe("right");
+  expect(response.steps.at(-1)).not.toHaveProperty("distance_m");
+  expect(response).toMatchObject({
     steps: route.waypoints.slice(1).map(({ position, label, instruction }) => ({ position, label, instruction })),
   });
 
@@ -65,10 +70,36 @@ test("starts a call and gives directions from the requested Waypoint", async () 
   expect((await store.listToolCalls(demoCallId)).at(-1)?.output).toEqual({ error: "Waypoint not found" });
 });
 
-test("returns a low-confidence fixture match and keeps the transcript out of the log", async () => {
+test("accepts a numeric Waypoint string from Sarvam without coercing other values", async () => {
+  const result = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: "3" }), store);
+  expect(result.status).toBe(200);
+  expect((await result.json()).steps[0]).toMatchObject({ position: 3 });
+  for (const invalid of ["", "3.5", " 3 ", null, true]) {
+    const response = await handleAgentTool("get_directions", request({ call_id: demoCallId, from_position: invalid }), store);
+    expect(response.status).toBe(400);
+  }
+});
+
+test("returns an unconfirmed location without a model configuration and keeps the transcript out of the log", async () => {
   const response = await handleAgentTool("locate_driver", request({ call_id: demoCallId, transcript: "I see the lobby." }), store);
   expect(await response.json()).toMatchObject({ position: 0, confidence: "low" });
   expect((await store.listToolCalls(demoCallId)).at(-1)?.input).toEqual({ call_id: demoCallId, transcript_supplied: true });
+});
+
+test("ends location attempts after two misses and blocks directions from an unconfirmed position", async () => {
+  const locate = (state: string) => handleAgentTool("locate_driver", request({
+    call_id: demoCallId, description: "I cannot see a landmark.", location_state: state,
+  }), store);
+  const first = await locate("locate");
+  expect(await first.json()).toMatchObject({ confidence: "low", location_state: "retry", next_instruction: "" });
+  const second = await locate("retry");
+  expect(await second.json()).toMatchObject({ confidence: "low", location_state: "end_call", next_instruction: "" });
+  const third = await locate("end_call");
+  expect(await third.json()).toMatchObject({ confidence: "low", location_state: "end_call", next_instruction: "" });
+  const directions = await handleAgentTool("get_directions", request({
+    call_id: demoCallId, from_position: 0, location_state: "end_call",
+  }), store);
+  expect(directions.status).toBe(409);
 });
 
 test("updates a matched fixture call on completion", async () => {

@@ -1,0 +1,195 @@
+{
+  "appId": "Pataa-Deliv-c924a507-3e3e",
+  "name": "Pataa Delivery Guidance",
+  "draftVersion": 1,
+  "promptFile": "prompt.md",
+  "intro": "Hello, this is Pataa’s automated delivery guide. Is this the driver delivering here?",
+  "languages": {
+    "opening": "Hindi",
+    "detectAutomatically": true,
+    "supported": [
+      "Assamese",
+      "Bengali",
+      "English",
+      "Gujarati",
+      "Hindi",
+      "Kannada",
+      "Malayalam",
+      "Marathi",
+      "Odia",
+      "Punjabi",
+      "Tamil",
+      "Telugu"
+    ]
+  },
+  "variables": {
+    "call_id": {
+      "type": "string",
+      "dashboardFixtureDefault": "5dc53286-f594-4240-8651-ffe3235d1d67"
+    },
+    "place_name": {
+      "type": "string"
+    },
+    "opening_language": {
+      "type": "string"
+    },
+    "delivery_notes": {
+      "type": "string"
+    },
+    "route_summary": {
+      "type": "string"
+    },
+    "waypoint_count": {
+      "type": "integer"
+    },
+    "location_state": {
+      "type": "string",
+      "default": "locate"
+    }
+  },
+  "tools": [
+    {
+      "id": "5b7839e0-833d-4e50-9c70-f3575ad9fec7",
+      "name": "pataa_start",
+      "description": "Load the Place and Route for this Guidance call.",
+      "enabled": true,
+      "authentication": {
+        "type": "bearer",
+        "secretName": "SARVAM_TOOL_SECRET",
+        "attached": true
+      },
+      "url": "https://pataa-two.vercel.app/api/agent/start",
+      "body": [
+        {
+          "name": "call_id",
+          "type": "agent_variable",
+          "value": {
+            "variable_name": "call_id"
+          }
+        }
+      ],
+      "method": "POST",
+      "lifecycle": "on_start",
+      "execution_order": 100,
+      "timeout_seconds": 12,
+      "save_to_variables": [
+        {
+          "response_path": "place_name",
+          "variable_name": "place_name"
+        },
+        {
+          "response_path": "opening_language",
+          "variable_name": "opening_language"
+        },
+        {
+          "response_path": "delivery_notes",
+          "variable_name": "delivery_notes"
+        },
+        {
+          "response_path": "route_summary",
+          "variable_name": "route_summary"
+        },
+        {
+          "response_path": "waypoint_count",
+          "variable_name": "waypoint_count"
+        }
+      ]
+    },
+    {
+      "id": "8832e1ed-2751-434d-8a71-8f4cfa8af34f",
+      "name": "locate_driver",
+      "description": "Find the Driver on the Route from their latest landmark description.",
+      "enabled": true,
+      "authentication": {
+        "type": "bearer",
+        "secretName": "SARVAM_TOOL_SECRET",
+        "attached": true
+      },
+      "url": "https://pataa-two.vercel.app/api/agent/locate",
+      "body": [
+        {
+          "name": "call_id",
+          "type": "agent_variable",
+          "value": {
+            "variable_name": "call_id"
+          }
+        },
+        {
+          "enum": [],
+          "name": "description",
+          "type": "llm_prompt",
+          "required": true,
+          "param_type": "Text",
+          "description": "The Driver's description in their own words, including named places, signs and direction of travel.",
+          "isInputProperty": true
+        },
+        {
+          "name": "location_state",
+          "type": "agent_variable",
+          "value": {
+            "variable_name": "location_state"
+          }
+        }
+      ],
+      "method": "POST",
+      "lifecycle": "run",
+      "on_failure": "The route service is unavailable. Ask the Driver to stop somewhere safe and contact the person expecting the delivery.",
+      "resp_template": "Location state: {{location_state}}\nPosition: {{position}}\nLabel: {{label}}\nConfidence: {{confidence}}",
+      "timeout_seconds": 12,
+      "save_to_variables": [
+        {
+          "response_path": "location_state",
+          "variable_name": "location_state"
+        }
+      ]
+    },
+    {
+      "id": "af50d7c3-9f23-41e8-95a8-92e5db1dfb29",
+      "name": "get_directions",
+      "description": "Get Route instructions from the Driver's last confirmed Waypoint.",
+      "enabled": true,
+      "authentication": {
+        "type": "bearer",
+        "secretName": "SARVAM_TOOL_SECRET",
+        "attached": true
+      },
+      "url": "https://pataa-two.vercel.app/api/agent/directions",
+      "body": [
+        {
+          "name": "call_id",
+          "type": "agent_variable",
+          "value": {
+            "variable_name": "call_id"
+          }
+        },
+        {
+          "enum": [],
+          "name": "from_position",
+          "type": "llm_prompt",
+          "required": true,
+          "param_type": "Number",
+          "description": "The last confirmed integer Waypoint position, as returned by locate_driver.",
+          "isInputProperty": true
+        },
+        {
+          "name": "location_state",
+          "type": "agent_variable",
+          "value": {
+            "variable_name": "location_state"
+          }
+        }
+      ],
+      "method": "POST",
+      "lifecycle": "run",
+      "on_failure": "The route service is unavailable. Ask the Driver to stop somewhere safe and contact the person expecting the delivery.",
+      "resp_template": "{{spoken}}",
+      "timeout_seconds": 12,
+      "save_to_variables": [
+        {
+          "response_path": "location_state",
+          "variable_name": "location_state"
+        }
+      ]
+    }
+  ]
+}

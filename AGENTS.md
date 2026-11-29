@@ -16,6 +16,10 @@ The app is closed until someone is signed in. Google is the button on the sign-i
 
 After sign-in, `/` opens the Owner's Places. Open the Account menu to sign out.
 
+## Vercel previews
+
+Push a separate GitHub branch to trigger an automatic Vercel preview. Keep `main` off-limits for direct pushes and use the GitHub integration for deployments.
+
 ## Pull request media
 
 Cite a screenshot as a markdown image, and a recording as `<video src="/opt/cursor/artifacts/<name>.mp4"></video>`. The file must already be under `/opt/cursor/artifacts/`. Update the pull request body through the pull-request tool so it uploads the file.

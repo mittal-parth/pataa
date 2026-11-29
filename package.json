@@ -12,13 +12,17 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "eval:locate": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config evals/vitest.config.mts evals/locate.test.ts --disableConsoleIntercept",
     "test:e2e": "playwright test",
-    "build:fixture": "node --env-file-if-exists=.env --experimental-strip-types scripts/build-fixture.ts"
+    "build:fixture": "node --env-file-if-exists=.env --experimental-strip-types scripts/build-fixture.ts",
+    "eval:draft": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config evals/vitest.config.mts evals/draft.test.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.96",
     "@radix-ui/react-slot": "^1.5.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "ai": "^7.0.184",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "next": "^16.3.6",
