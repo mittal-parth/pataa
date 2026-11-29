@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { waypointPhotoUrl } from "@/lib/capture-media";
 import type { DashboardFormState, LatLng, Route, RouteEdit, Waypoint } from "@/lib/types";
 import { RouteMap } from "./route-map";
 
@@ -64,9 +65,7 @@ export function RouteEditor({ route, center, save }: {
         {waypoints.length === 0 && <p className="text-sm text-muted-foreground">Add a waypoint to begin this route.</p>}
         <ol className="grid gap-3">
           {waypoints.map((waypoint, index) => {
-            const photo = waypoint.photoPath?.startsWith("frames/")
-              ? `/api/dashboard/fixture/${waypoint.photoPath.slice("frames/".length)}`
-              : waypoint.photoPath;
+            const photo = waypointPhotoUrl(waypoint.photoPath);
             return (
               <li key={waypoint.id} className="grid min-w-0 gap-3 rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

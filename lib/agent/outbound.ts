@@ -1,7 +1,6 @@
 /** Starts a phone Guidance call and ties its completion URL to its Pataa ID. */
 import { createHmac } from "node:crypto";
 import { z } from "zod";
-import { fixtureStore } from "@/lib/store/fixture";
 import type { Store } from "@/lib/store";
 import type { SarvamLanguage } from "@/lib/types";
 
@@ -20,7 +19,7 @@ export function completionToken(callId: string, secret: string) {
 }
 
 /** Submits an existing phone call to Sarvam using the Place’s opening language. */
-export async function placeCall(callId: string, driverPhone: string, store: Store = fixtureStore) {
+export async function placeCall(callId: string, driverPhone: string, store?: Store) {
   if (!e164.test(driverPhone)) throw new Error("Driver phone must be in E.164 format");
   const config = z.object({
     SARVAM_API_KEY: z.string().min(1),
@@ -38,6 +37,7 @@ export async function placeCall(callId: string, driverPhone: string, store: Stor
   startingCalls.add(callId);
 
   try {
+    store ??= (await import("@/lib/store/server")).getAgentStore();
     const call = await store.getCall(callId);
     if (!call || call.status !== "created" || call.mode !== "phone"
       || (call.driverPhone && call.driverPhone !== driverPhone)) {

@@ -1,11 +1,11 @@
-/** Fixture Capture and Guidance call operations used by the dashboard. */
+/** Placeholder Capture and Guidance call operations used by the dashboard. */
 import { randomUUID } from "node:crypto";
-import { fixtureStore } from "@/lib/store/fixture";
+import type { Store } from "@/lib/store";
 import type { Capture, Route } from "@/lib/types";
 
 /** Exercises the outbound call contract without contacting a phone provider. */
-export async function placeCall(callId: string, driverPhone: string) {
-  const call = await fixtureStore.getCall(callId);
+export async function placeCall(callId: string, driverPhone: string, store: Store) {
+  const call = await store.getCall(callId);
   if (call?.mode !== "phone" || call.driverPhone !== driverPhone) {
     throw new Error("Phone call record not found");
   }

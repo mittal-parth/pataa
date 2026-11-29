@@ -1,7 +1,6 @@
 /** Authenticated HTTP handlers for Sarvam agent tools and call completion. */
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { fixtureStore } from "@/lib/store/fixture";
 import { getDirections, summarizeRoute } from "./directions";
 import { locateDriver, unconfirmedLocation } from "./locate";
 import { completionToken } from "./outbound";
@@ -57,7 +56,7 @@ function matchesSecret(received: string, expected: string) {
   );
 }
 
-/** Finds the Place and Route for an active fixture call. */
+/** Finds the Place and Route for an active Guidance call. */
 async function getCallContext(store: Store, callId: string, now: number): Promise<CallContext | undefined> {
   const call = await store.getCall(callId);
   if (!call) return;
@@ -71,7 +70,7 @@ async function getCallContext(store: Store, callId: string, now: number): Promis
 }
 
 /** Handles requests authenticated by Sarvam and logs outcomes for known calls. */
-export async function handleAgentTool(tool: ToolCallLog["tool"], request: Request, store: Store = fixtureStore) {
+export async function handleAgentTool(tool: ToolCallLog["tool"], request: Request, store?: Store) {
   const authError = authenticate(request);
   if (authError) return authError;
 
@@ -81,6 +80,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
   const parsedCall = callRequest.safeParse(body);
   if (!parsedCall.success) return Response.json({ error: "Invalid call_id" }, { status: 400 });
 
+  store ??= (await import("@/lib/store/server")).getAgentStore();
   const callId = parsedCall.data.call_id;
   const context = await getCallContext(store, callId, now);
   if (!context) return Response.json({ error: "Active call not found" }, { status: 404 });
@@ -186,7 +186,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
 }
 
 /** Updates the Guidance call associated with Sarvam’s completion event. */
-export async function handleSarvamCompletion(request: Request, store: Store = fixtureStore) {
+export async function handleSarvamCompletion(request: Request, store?: Store) {
   const token = new URL(request.url).searchParams.get("token");
   const authError = token === null ? authenticate(request) : undefined;
   if (authError) return authError;
@@ -202,6 +202,7 @@ export async function handleSarvamCompletion(request: Request, store: Store = fi
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
+  store ??= (await import("@/lib/store/server")).getAgentStore();
   const call = callId
     ? await store.getCall(callId)
     : interactionId && await store.getCallByInteractionId(interactionId);

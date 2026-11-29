@@ -145,8 +145,6 @@ export type CaptureUpload = {
   ownerId: string;
   placeId: string;
   capture: Capture;
-  media: Map<string, Blob>;
-  expiresAt: number;
 };
 
 export type WalkRecording = {
