@@ -134,7 +134,7 @@ Has no UI. Uses only the fixture store. Every step is unit tested, and the evals
 
 ## Stream 2: dashboard
 
-Uses the fixture store only, and calls the agent endpoints and `placeCall` only through the contract.
+Uses the fixture store only, and calls the agent endpoints and `placeCall` only through the contract. Build these flows with the existing app shell and components. Visual design will be handled in a separate session.
 
 1. **Shell and auth**: sign-in page (Google button; email form in dev only), app shell with the account menu, PWA manifest and icons.
 2. **Places**: list, create, the Place page (name, pin, opening language, delivery notes).

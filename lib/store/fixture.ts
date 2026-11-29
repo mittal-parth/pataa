@@ -98,7 +98,10 @@ export const walkFixture = {
 
 export const demoCallId = "5dc53286-f594-4240-8651-ffe3235d1d67";
 
-export const fixtureStore = new FixtureStore({
+const processState = globalThis as typeof globalThis & { pataaFixtureStore?: FixtureStore };
+
+// Next.js loads pages and route handlers through separate bundles. Share their fixture data.
+export const fixtureStore = processState.pataaFixtureStore ??= new FixtureStore({
   ...walkFixture,
   calls: [{
     id: demoCallId,

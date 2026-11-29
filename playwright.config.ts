@@ -8,6 +8,10 @@ export default defineConfig({
   webServer: {
     command: "pnpm dev --hostname 127.0.0.1 --port 3100",
     url: baseURL,
-    env: { SARVAM_TOOL_SECRET: "playwright-fixture-secret", SARVAM_MODEL_API_KEY: "" },
+    env: {
+      SARVAM_TOOL_SECRET: "playwright-fixture-secret",
+      SARVAM_MODEL_API_KEY: "",
+      SARVAM_CALL_LOG_URL_TEMPLATE: "https://example.test/calls/{interaction_id}",
+    },
   },
 });

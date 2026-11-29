@@ -131,3 +131,35 @@ export type FixtureData = {
 export type NarrationLine = NonNullable<Capture["transcript"]>[number];
 
 export type ReadCaptureMedia = (path: string) => Promise<{ data: Uint8Array; mediaType: string }>;
+
+/** Result returned to dashboard forms after a server-side mutation. */
+export type DashboardFormState = { error?: string; message?: string; callId?: string };
+
+export type RouteEdit = Pick<Route, "name" | "status"> & {
+  waypoints: (Pick<Waypoint, "id" | "label" | "instruction" | "coords">)[];
+};
+
+export type MapPin = { id: string; label: string; number: number; coords: LatLng };
+
+export type CaptureUpload = {
+  ownerId: string;
+  placeId: string;
+  capture: Capture;
+  media: Map<string, Blob>;
+  expiresAt: number;
+};
+
+export type WalkRecording = {
+  uploadUrl: string;
+  stream: MediaStream;
+  recorder: MediaRecorder;
+  narration: Promise<Blob>;
+  startedAt: number;
+  frames: number;
+  lastCoords?: LatLng;
+  lastFrameAt: number;
+  queue: Promise<void>;
+  finishing?: boolean;
+  error?: string;
+  timer?: number;
+};
