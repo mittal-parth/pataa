@@ -31,7 +31,7 @@ Pataa guides delivery drivers from a landmark to your door.
 
 ## Stack
 
-![Next.js, TypeScript, Tailwind CSS, MapLibre, Supabase, and Vercel logos](docs/assets/stack.svg)
+![Next.js, TypeScript, Tailwind CSS, MapLibre, Supabase, Vercel, Sarvam AI, and Vobiz logos](docs/assets/stack.svg)
 
 - **App and maps** · Next.js, TypeScript, Tailwind CSS, MapLibre
 - **Hosting, sign-in, and data** · Vercel and Supabase
