@@ -22,7 +22,11 @@ const directionsRequest = callRequest.extend({
   location_state: locationState,
   from_position: wirePosition.optional(),
   direction_position: z.union([z.literal("start"), wirePosition]).optional(),
-  progress_confirmed: z.boolean().optional(),
+  // Sarvam's HTTP connector serializes its Boolean tool arguments as these two strings.
+  progress_confirmed: z.preprocess(
+    (value) => value === "True" ? true : value === "False" ? false : value,
+    z.boolean().optional(),
+  ),
 });
 const completion = z.object({
   interaction_id: z.string().min(1).nullable(),

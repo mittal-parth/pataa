@@ -86,7 +86,7 @@ test("accepts a numeric Waypoint string from Sarvam without coercing other value
   }
 });
 
-test.each(["false", "False", "true", 0, null])("rejects and logs a non-boolean progress confirmation (%j)", async (confirmation) => {
+test.each(["false", "true", "FALSE", "yes", 0, null])("rejects and logs unsupported progress confirmation values (%j)", async (confirmation) => {
   const body = {
     call_id: demoCallId,
     location_state: "confirmed",
@@ -102,6 +102,29 @@ test.each(["false", "False", "true", 0, null])("rejects and logs a non-boolean p
   const log = (await store.listToolCalls(demoCallId)).at(-1);
   expect(log?.input).toEqual(body);
   expect(log?.output).toEqual(error);
+});
+
+test("decodes Sarvam's connector booleans without advancing before the Driver confirms", async () => {
+  const first = await handleAgentTool("get_directions", request({
+    call_id: demoCallId,
+    from_position: "3",
+    location_state: "confirm_second",
+    direction_position: "start",
+    progress_confirmed: "False",
+  }), store);
+  expect(first.status).toBe(200);
+  const gate = await first.json();
+  expect(gate).toMatchObject({ steps: [{ position: 3 }], direction_position: "3" });
+  expect((await store.listToolCalls(demoCallId)).at(-1)?.input).toMatchObject({ progress_confirmed: false });
+
+  for (const [confirmation, position] of [["False", 3], ["True", 4]] as const) {
+    const response = await handleAgentTool("get_directions", request({
+      call_id: demoCallId, location_state: "confirmed", direction_position: gate.direction_position,
+      progress_confirmed: confirmation,
+    }), store);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ steps: [{ position }] });
+  }
 });
 
 test("issues one direction and waits for progress confirmation before advancing", async () => {
