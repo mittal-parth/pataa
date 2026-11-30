@@ -14,6 +14,7 @@ vi.mock("@/lib/dashboard", async () => {
 vi.mock("@/lib/store/server", () => ({ getDashboardStore }));
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -96,4 +97,28 @@ test("places each Guidance call once and accepts only its own completion token",
   expect((await handleSarvamCompletion(completion(callId), store)).status).toBe(204);
   expect((await handleSarvamCompletion(completion(callId), store)).status).toBe(204);
   expect(await store.getCall(callId)).toMatchObject({ status: "completed", sarvamInteractionId: "sarvam-interaction", durationS: 12 });
+});
+
+test("records a rejected call and logs the provider reason with confidential values removed", async () => {
+  const [route] = walkFixture.routes;
+  const store = new FixtureStore(walkFixture);
+  const callId = crypto.randomUUID();
+  const phone = "+12025550102";
+  await store.saveCall({
+    id: callId, placeId: route.placeId, routeId: route.id,
+    mode: "phone", status: "created", createdAt: new Date().toISOString(),
+  });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+    error: {
+      message: "(422) Invalid Parameter",
+      data: { details: `Caller +12025550101 is missing from fixture-connection for ${phone}; key fixture-key` },
+    },
+  }, { status: 422 })));
+
+  await expect(placeCall(callId, phone, store)).rejects.toThrow("HTTP 422");
+  expect(await store.getCall(callId)).toMatchObject({ status: "failed" });
+  expect(warn).toHaveBeenCalledExactlyOnceWith("Sarvam outbound rejected", {
+    callId, status: 422, reason: "Caller [redacted] is missing from [redacted] for [redacted]; key [redacted]",
+  });
 });
