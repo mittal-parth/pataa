@@ -2,10 +2,25 @@
 
 import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
-import { Phone } from "lucide-react";
+import { Check, Clipboard, ClipboardList, Phone } from "lucide-react";
 import { Drawer } from "./drawer";
 import { Button } from "@/components/ui/button";
 import type { DashboardFormState, Route } from "@/lib/types";
+
+/** Copies a diagnostic identifier on demand and announces the outcome. */
+export function CopyId({ value, label, interaction = false }: { value: string; label: string; interaction?: boolean }) {
+  const [result, setResult] = useState("");
+  const Icon = result === "Copied" ? Check : interaction ? ClipboardList : Clipboard;
+  return <span className="copy-id"><button type="button" className="call-tool" aria-label={label} title={label}
+    onBlur={() => setResult("")} onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setResult("Copied");
+      } catch {
+        setResult("Copy failed");
+      }
+    }}><Icon size={16} /></button><span role="status" className={result ? "copy-notice" : "sr-only"}>{result}</span></span>;
+}
 
 /** Opens a driver call sheet and exposes the development test call form. */
 export function DriverCalls({ routes, phoneAction, testAction }: {
@@ -45,9 +60,8 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
             <Button variant="outline" className="justify-self-start" disabled={testing}>{testing ? "Creating…" : "Test call"}</Button>
             {testState.error && <p role="alert" className="text-sm text-destructive">{testState.error}</p>}
             {testState.callId && (
-              <div role="status" className="grid gap-1 text-sm">
-                <p>Paste this call ID into the Sarvam dashboard.</p>
-                <code className="break-all select-all">{testState.callId}</code>
+              <div className="flex items-center justify-between rounded-xl bg-secondary px-3 text-sm">
+                <span role="status">Test call created</span><CopyId value={testState.callId} label="Copy call ID" />
               </div>
             )}
           </form>

@@ -12,7 +12,7 @@
 
 The app is closed until someone is signed in. Google is the button on the sign-in page. Do not run that flow.
 
-With `pnpm dev`, open `/sign-in?dev=1` for the development email and password form. Fill it with `BINDU_DEV_EMAIL` and `BINDU_DEV_PASS`. The app reads `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Do not print any of those values. A production build does not show the email form.
+`pnpm dev` also shows an email and password form under that button. Fill it with `BINDU_DEV_EMAIL` and `BINDU_DEV_PASS`. The app reads `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Do not print any of those values. A production build does not show the email form.
 
 After sign-in, `/` opens the Owner's Places. Open the Account menu to sign out.
 

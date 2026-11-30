@@ -11,13 +11,13 @@ export async function signInWithPassword(form: FormData) {
   const email = form.get("email");
   const password = form.get("password");
   if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
-    redirect("/sign-in?dev=1&error=credentials");
+    redirect("/sign-in?error=credentials");
   }
 
   const auth = await getAuthClient();
-  if (!auth) redirect("/sign-in?dev=1&error=config");
+  if (!auth) redirect("/sign-in?error=config");
   const { error } = await auth.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) redirect("/sign-in?dev=1&error=credentials");
+  if (error) redirect("/sign-in?error=credentials");
   redirect("/");
 }
 

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Capture, GuidanceCall, Place, Route, ToolCallLog } from "@/lib/types";
 import type { Store } from "./index";
-import type { CallRow, PlaceRow, RouteRow, StoreDatabase } from "./types";
+import type { CallRow, PlaceCoverRow, PlaceRow, RouteRow, StoreDatabase } from "./types";
 
 /** Distinguishes a missing row from a failed database operation. */
 export function storeResult<T>({ data, error }: { data: T; error: { code?: string } | null }): T {
@@ -42,6 +42,17 @@ export class SupabaseStore implements Store {
     const rows = storeResult(await this.client.from("store_places").select().eq("owner_id", ownerId)
       .order("name").order("id"));
     return (rows ?? []).map(placeFromRow);
+  }
+
+  /** Loads one cover per Place without fetching complete walks or their media. */
+  async listPlaceCovers(ownerId: string) {
+    const rows = storeResult(await this.client.from("places")
+      .select("id,routes!inner(waypoints!inner(photo_path))").eq("owner_id", ownerId)
+      .eq("routes.capture_pending", false).not("routes.waypoints.photo_path", "is", null)
+      .order("id", { referencedTable: "routes" }).limit(1, { referencedTable: "routes" })
+      .order("position", { referencedTable: "routes.waypoints" }).limit(1, { referencedTable: "routes.waypoints" })
+      .overrideTypes<PlaceCoverRow[], { merge: false }>());
+    return new Map((rows ?? []).map((row) => [row.id, row.routes[0]?.waypoints[0]?.photo_path]));
   }
 
   /** Loads a visible Place. */

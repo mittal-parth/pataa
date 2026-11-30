@@ -34,7 +34,6 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
   await page.goto("/");
   try {
     await expect(page).toHaveURL(/\/sign-in$/);
-    await page.goto("/sign-in?dev=1");
     try {
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill(password);
@@ -66,12 +65,16 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.getByRole("button", { name: "Open sample place" }).click();
     await expect(page.getByRole("heading", { name: "Diamond District" })).toBeVisible();
     await page.getByRole("link", { name: /Airport Road sidewalk to Gate 2/ }).click();
-    await expect(page.getByLabel("Label", { exact: true }).last()).toHaveValue("Fourth-floor lift landing");
+    const stops = page.getByRole("button", { name: /^Edit waypoint / });
+    await expect(stops.last()).toHaveAccessibleName(/Fourth-floor lift landing/);
+    await expect(page.getByLabel("Instruction", { exact: true })).toHaveCount(0);
     const editorUrl = page.url();
-    // The editable sample keeps its saved ordering between test runs.
-    const labels = page.getByLabel("Label", { exact: true });
-    const firstLabel = await labels.first().inputValue();
-    const secondLabel = await labels.nth(1).inputValue();
+    await stops.nth(1).click();
+    const label = page.getByLabel("Label", { exact: true });
+    const secondLabel = await label.inputValue();
+    await stops.first().click();
+    const firstLabel = await label.inputValue();
+    await page.getByText("Coordinates", { exact: true }).click();
     const pin = page.getByRole("button", { name: `Move pin for ${firstLabel}`, exact: true });
     await expect(pin).toBeVisible();
     await page.getByLabel("Map style").selectOption("street");
@@ -89,36 +92,44 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.mouse.move(x + 12, y + 12, { steps: 4 });
     await page.mouse.up();
     await expect(latitude).not.toHaveValue(afterKeyboardMove);
+    await stops.nth(1).click();
     await page.getByRole("button", { name: "Move waypoint 2 up" }).click();
-    await expect(labels.first()).toHaveValue(secondLabel);
-    await page.getByRole("button", { name: "Move waypoint 2 up" }).click();
-    await expect(labels.first()).toHaveValue(firstLabel);
-    await page.getByRole("button", { name: "Add text-only waypoint" }).click();
-    await page.getByLabel("Label", { exact: true }).last().fill("Apartment door");
-    await page.getByLabel("Instruction", { exact: true }).last().fill("Ring the bell.");
+    await expect(stops.first()).toHaveAccessibleName(`Edit waypoint 1: ${secondLabel}`);
+    await page.getByRole("button", { name: "Move waypoint 1 down" }).click();
+    await expect(stops.first()).toHaveAccessibleName(`Edit waypoint 1: ${firstLabel}`);
+    await page.getByRole("button", { name: "Add waypoint" }).click();
+    await label.fill("Apartment door");
+    await page.getByLabel("Instruction", { exact: true }).fill("Ring the bell.");
+    await expect(page.getByRole("link", { name: "Back to Diamond District" })).toBeInViewport({ ratio: 1 });
     await page.getByRole("button", { name: "Save route" }).click();
     await expect(page.getByText("Route saved.")).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel("Label", { exact: true }).last()).toHaveValue("Apartment door");
+    await stops.last().click();
+    await expect(label).toHaveValue("Apartment door");
     const editedPhoto = await page.request.get("/api/dashboard/fixture/117058267100129.jpg");
     expect(editedPhoto.headers()["content-type"]).toBe("image/jpeg");
     await page.getByRole("button", { name: "Delete waypoint 8" }).click();
+    await page.getByText("Route settings", { exact: true }).click();
     await page.getByLabel("Route status").selectOption("draft");
     await page.getByRole("button", { name: "Save route" }).click();
     await expect(page.getByText("Route saved.")).toBeVisible();
-    await page.getByRole("link", { name: "Diamond District", exact: true }).click();
+    await page.getByRole("link", { name: "Back to Diamond District", exact: true }).click();
     await expect(page.getByText("Mark a route Ready to guide a driver.")).toBeVisible();
 
     await page.goto(editorUrl);
+    await page.getByText("Route settings", { exact: true }).click();
     await page.getByLabel("Route status").selectOption("ready");
     await page.getByRole("button", { name: "Save route" }).click();
     await expect(page.getByText("Route saved.")).toBeVisible();
-    await page.getByRole("link", { name: "Diamond District", exact: true }).click();
+    await page.getByRole("link", { name: "Back to Diamond District", exact: true }).click();
     await page.getByRole("button", { name: "Guide a driver" }).click();
     await page.getByText("Development tools", { exact: true }).click();
     await page.getByRole("button", { name: "Test call", exact: true }).click();
-    await expect(page.getByText("Paste this call ID into the Sarvam dashboard.")).toBeVisible();
-    const callId = await page.getByRole("dialog").locator("code").innerText();
+    await expect(page.getByText("Test call created")).toBeVisible();
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("dialog").getByRole("button", { name: "Copy call ID" }).click();
+    await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+    const callId = await page.evaluate(() => navigator.clipboard.readText());
     await page.getByRole("button", { name: "Close" }).click();
     const agentStart = await page.request.post("/api/agent/start", {
       data: { call_id: callId },
@@ -144,9 +155,11 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     });
     expect(completion.status()).toBe(204);
     await page.reload();
-    await page.getByText(/^Call history \(\d+\)$/).click();
-    await expect(page.getByRole("list", { name: "Call history" }).getByText(interactionId)).toBeVisible();
-    const recordedCall = page.getByRole("list", { name: "Call history" }).getByRole("listitem").filter({ hasText: interactionId });
+    await page.locator("summary").filter({ hasText: "Call history" }).click();
+    const recordedCall = page.getByRole("list", { name: "Call history" }).getByRole("listitem").first();
+    await expect(recordedCall).not.toContainText(interactionId);
+    await recordedCall.getByRole("button", { name: "Copy interaction ID" }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(interactionId);
     await expect(recordedCall.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", `https://example.test/calls/${interactionId}`);
     await page.getByRole("button", { name: "Guide a driver" }).click();
     const sheet = page.getByRole("dialog");
@@ -165,13 +178,18 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await expect(page.getByText(/Frames uploaded [1-9]/)).toBeVisible();
     await page.getByRole("button", { name: "Stop recording" }).click();
     await expect(page.getByRole("heading", { name: "Edit route" })).toBeVisible();
+    await page.getByText("Route settings", { exact: true }).click();
     await expect(page.getByLabel("Route status")).toHaveValue("draft");
     await page.reload();
+    await stops.first().click();
     const frame = page.getByRole("img", { name: "View at waypoint 1" });
     await expect(frame).toBeVisible();
     const framePath = (await frame.getAttribute("src"))!;
     expect((await page.request.get(framePath)).headers()["content-type"]).toBe("image/jpeg");
     expect((await page.request.get(framePath.replace(/file=\d+/, "file=narration"))).headers()["content-type"]).toMatch(/^audio\//);
+    await page.goto("/");
+    const savedCard = page.locator(".saved-card").filter({ hasText: "Dashboard test place" }).and(page.locator(`[href="${new URL(placeUrl).pathname}"]`));
+    await expect(savedCard.locator("img")).toHaveAttribute("src", framePath);
   } finally {
     const account = page.getByText("Account", { exact: true });
     if (await account.isVisible()) {

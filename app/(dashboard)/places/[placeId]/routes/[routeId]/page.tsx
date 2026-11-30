@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/dashboard/navigation";
 import { notFound } from "next/navigation";
 import { RouteEditor } from "@/components/dashboard/route-editor";
 import { requirePlace } from "@/lib/dashboard";
@@ -13,10 +12,5 @@ export default async function RoutePage({ params }: { params: Promise<{ placeId:
   const route = await store.getRoute(routeId);
   if (!route || route.placeId !== placeId) notFound();
 
-  return (
-    <>
-      <PageHeader href={`/places/${placeId}`} parent={place.name}>Edit route</PageHeader>
-      <RouteEditor key={routeId} route={route} center={place.pin} save={saveRoute.bind(null, placeId, routeId)} />
-    </>
-  );
+  return <RouteEditor key={routeId} route={route} place={place} save={saveRoute.bind(null, placeId, routeId)} />;
 }

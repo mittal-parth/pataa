@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Footprints, Plus, Route } from "lucide-react";
 import { PlaceLibrary } from "@/components/dashboard/place-library";
 import { Button } from "@/components/ui/button";
+import { waypointPhotoUrl } from "@/lib/capture-media";
 import { requireOwner } from "@/lib/dashboard";
 import { walkFixture } from "@/lib/store/fixture";
 import { getDashboardStore } from "@/lib/store/server";
@@ -11,14 +12,14 @@ import { addSamplePlace } from "./actions";
 export default async function Home() {
   const ownerId = await requireOwner();
   const store = await getDashboardStore();
-  const places = await store.listPlaces(ownerId);
+  const [places, covers] = await Promise.all([store.listPlaces(ownerId), store.listPlaceCovers(ownerId)]);
   const [sample] = walkFixture.routes;
   return <>
     <header className="library-heading"><h1 className="page-title">Places</h1>
       <Button asChild><Link href="/places/new"><Plus />Add a place</Link></Button>
     </header>
     <div className="library-grid">
-      <PlaceLibrary places={places.map(({ id, name, openingLanguage, pin }) => ({ id, name, openingLanguage, pin }))} />
+      <PlaceLibrary places={places.map(({ id, name, openingLanguage, pin }) => ({ id, name, openingLanguage, pin, cover: waypointPhotoUrl(covers.get(id)) }))} />
       <aside className="sample-card">
         <img src="/neighborhood.webp" alt="" width={1024} height={683} className="sample-art" />
         <div className="sample-body">
