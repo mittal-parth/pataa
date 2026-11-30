@@ -34,6 +34,7 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
   await page.goto("/");
   try {
     await expect(page).toHaveURL(/\/sign-in$/);
+    await page.goto("/sign-in?dev=1");
     try {
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill(password);

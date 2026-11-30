@@ -14,8 +14,8 @@ const signInErrors: Record<string, string> = {
 /** Presents the available sign-in methods for the current environment. */
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   if (await getOwnerId()) redirect("/");
-  const { error, preview } = await searchParams;
-  const showDevSignIn = process.env.NODE_ENV === "development" && preview !== "1";
+  const { error, dev } = await searchParams;
+  const showDevSignIn = process.env.NODE_ENV === "development" && dev === "1";
   const message = typeof error === "string" && Object.hasOwn(signInErrors, error)
     ? signInErrors[error]
     : undefined;

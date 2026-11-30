@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,9 +57,9 @@ export function RouteEditor({ route, center, save }: {
             <input className={field} required maxLength={120} value={name} onChange={(event) => { setName(event.target.value); setFeedback({}); }} />
           </label>
           <label className="grid gap-1 text-sm font-medium">Route status
-            <select className={field} value={status} onChange={(event) => { setStatus(event.target.value as Route["status"]); setFeedback({}); }}>
+            <Select value={status} onChange={(event) => { setStatus(event.target.value as Route["status"]); setFeedback({}); }}>
               <option value="draft">Draft</option><option value="ready">Ready</option>
-            </select>
+            </Select>
           </label>
         </div>
         <RouteMap center={center} pins={pins} onMove={movePin} line />

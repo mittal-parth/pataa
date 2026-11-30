@@ -68,10 +68,22 @@ button, summary, select { cursor: pointer; }
 button:disabled { cursor: default; }
 :where(a, button, summary, select, textarea, input):focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
 input:not([type="hidden"]), select, textarea { min-width: 0; }
-label > :is(input, select, textarea):not([type="search"]) {
+label > :is(input, textarea):not([type="search"]) {
   background: var(--surface); border: 1px solid var(--rule); border-radius: .8rem; min-height: 44px; padding: .65rem .85rem;
 }
 textarea { resize: vertical; }
+.select-control { display: inline-grid; align-items: center; position: relative; min-width: 0; max-width: 100%; }
+.select-control select {
+  appearance: none; width: 100%; min-height: 44px; padding: .6rem 2.6rem .6rem .85rem;
+  border: 1px solid var(--rule); border-radius: .8rem; color: var(--ink); background: var(--surface);
+  font-size: 1rem; text-overflow: ellipsis;
+}
+.select-control > svg { position: absolute; inset-inline-end: .85rem; color: var(--quiet); pointer-events: none; }
+.select-control select:disabled { cursor: default; opacity: .6; }
+@media (forced-colors: active) {
+  .select-control select { appearance: auto; }
+  .select-control > svg { display: none; }
+}
 .app-header { background: var(--surface); border-bottom: 1px solid var(--rule); }
 .header-inner, .workspace { width: min(100% - 2.5rem, 72rem); margin-inline: auto; }
 .header-inner { height: 4.5rem; display: flex; align-items: center; justify-content: space-between; }
@@ -80,7 +92,8 @@ textarea { resize: vertical; }
 .account-menu { position: relative; }
 .account-menu summary, .map-back, .back-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-size: .875rem; font-weight: 550; }
 .account-menu summary { border: 1px solid var(--rule); border-radius: var(--radius-pill); padding: 0 .85rem; }
-.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu summary::-webkit-details-marker, .call-history summary::-webkit-details-marker { display: none; }
+.account-menu[open] summary svg:last-child { transform: rotate(180deg); }
 .account-menu form { position: absolute; z-index: 9; right: 0; margin-top: .4rem; padding: .3rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 1rem; min-width: max-content; box-shadow: 0 8px 24px #14291a14; }
 .workspace { padding-block: clamp(1.5rem, 4vw, 3.8rem) 4rem; }
 .page-title { font-size: var(--text-display); line-height: 1.04; font-weight: 570; letter-spacing: -.066em; }
@@ -150,8 +163,13 @@ textarea { resize: vertical; }
 .map-pin.movable:active { cursor: grabbing; }
 .map-pin.destination { width: 34px; height: 34px; }
 .map-layers, .map-back { position: absolute; z-index: 2; display: flex; align-items: center; gap: .4rem; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 2px 9px #14291a22; }
-.map-layers { bottom: 1.55rem; left: .8rem; padding-left: .8rem; }
-.map-layers select:not([type="search"]) { border: 0; background: transparent; padding: .25rem .5rem .25rem 0; font-size: .8rem; font-weight: 550; }
+.map-layers { top: .75rem; left: .75rem; max-width: calc(100% - 4.5rem); }
+.map-layers > svg { position: absolute; left: .8rem; z-index: 1; pointer-events: none; }
+.map-layers .select-control select {
+  width: auto; max-width: 100%; field-sizing: content; padding-inline: 2.35rem 2.25rem;
+  border-radius: var(--radius-pill); font-size: .875rem; font-weight: 550;
+}
+.overview-map .map-layers { top: 4.5rem; left: 1rem; }
 .map-back { top: 1rem; left: 1rem; padding: 0 .9rem; }
 .overview-map { position: relative; }
 .place-overview { border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--rule); }
@@ -169,7 +187,9 @@ textarea { resize: vertical; }
 .progress-card dt { order: 2; font-size: .82rem; font-weight: 550; margin-top: .4rem; }
 .muted-line { color: var(--quiet); margin-block: 1rem; }
 .calls-section { border-top: 1px solid var(--rule); margin-top: 1.5rem; padding-top: 1.5rem; display: grid; gap: 1rem; }
-.call-history summary { min-height: 44px; align-content: center; font-size: .875rem; font-weight: 600; }
+.call-history summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; padding-inline-end: .85rem; font-size: .875rem; font-weight: 600; }
+.call-history summary::after { content: ""; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.call-history[open] > summary::after { transform: rotate(225deg); }
 .call-history li + li { border-top: 1px solid var(--rule); }
 .drawer-overlay { position: fixed; inset: 0; z-index: 40; background: #101e1a70; }
 .task-drawer { position: fixed; bottom: 0; inset-inline: 0; z-index: 50; background: var(--surface); padding: 1.3rem 1.4rem max(1.4rem, env(safe-area-inset-bottom)); border-radius: 1.7rem 1.7rem 0 0; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
@@ -194,8 +214,9 @@ textarea { resize: vertical; }
   .sign-in-story { position: relative; }
   .sign-in-story img { position: absolute; inset: 0; height: 100%; object-position: 64% center; }
   .sign-in-form { width: min(calc(100% - 3rem), 26rem); margin: auto; padding-block: 2rem; }
-  .sign-in-brand { margin-bottom: 2rem; }
-  .sign-in-methods { margin-top: 1.75rem; }
+  .sign-in-brand { margin-bottom: clamp(2rem, 6svh, 3.25rem); }
+  .sign-in-description { margin-top: 1rem; }
+  .sign-in-methods { margin-top: clamp(1.75rem, 5svh, 2.75rem); }
   .task-drawer { top: 50%; bottom: auto; left: 50%; right: auto; width: min(34rem, 90vw); transform: translate(-50%, -50%); border-radius: var(--radius-card); padding: var(--space-lg); }
   .workspace > .place-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 2rem; }
   .workspace > .place-form .pin-field { grid-column: 2; grid-row: 1 / span 4; }
@@ -211,7 +232,6 @@ textarea { resize: vertical; }
   .overview-map .map-canvas, .overview-map .map-fallback { height: 32dvh; min-height: 13rem; border-radius: 0; }
   .place-sheet { margin-top: -.9rem; position: relative; background: var(--surface); border-radius: 1.6rem 1.6rem 0 0; padding: 1.5rem 1.25rem; }
   .overview-map .maplibregl-ctrl-bottom-right { bottom: 1rem; }
-  .overview-map .map-layers { bottom: 1.75rem; }
   .sign-in-brand { margin-bottom: .6rem; }
   .sign-in-story img { height: max(12rem, min(74svh, calc(100svh - 13rem))); object-position: 77% center; }
   .sign-in-form {
@@ -233,7 +253,6 @@ textarea { resize: vertical; }
 .detail-heading > div:first-child { min-width: 0; }
 .detail-actions:has([role="status"]) { flex-wrap: wrap; }
 @media (max-width: 767px) {
-  .overview-map .map-layers { bottom: 2.9rem; }
   .library-map .map-canvas, .library-map .map-fallback { height: 23dvh; min-height: 10rem; }
 }
 .drawer-grip { display: none; }

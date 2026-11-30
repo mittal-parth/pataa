@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, Map as MapLibre, Marker, NavigationControl, type GeoJSONSource } from "maplibre-gl";
 import type { LatLng, MapPin } from "@/lib/types";
@@ -144,9 +145,9 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
   return <div className="map-frame">
     <div ref={container} className="map-canvas" aria-label="Route map" hidden={unavailable} />
     {unavailable && <p role="status" className="map-fallback">{onMove ? "The map couldn’t open on this device. You can enter coordinates below." : "The map couldn’t open on this device."}</p>}
-    {map && <label className="map-layers"><Layers size={16} /><select aria-label="Map style" value={layer} onChange={(event) => setLayer(event.target.value)}>
+    {map && <label className="map-layers"><Layers size={16} /><Select aria-label="Map style" value={layer} onChange={(event) => setLayer(event.target.value)}>
       <option value="soft">Soft streets</option><option value="street">Standard streets</option>
       {satelliteTiles && satelliteAttribution && <option value="satellite">Satellite</option>}
-    </select></label>}
+    </Select></label>}
   </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RouteMap } from "./route-map";
@@ -39,9 +40,9 @@ export function PlaceForm({ place, action }: {
       </label>
       <label className="grid gap-1 text-sm font-medium">
         Opening language
-        <select className={field} name="openingLanguage" value={language} onChange={(event) => setLanguage(event.target.value as Place["openingLanguage"])}>
+        <Select name="openingLanguage" value={language} onChange={(event) => setLanguage(event.target.value as Place["openingLanguage"])}>
           {sarvamLanguages.map((code) => <option value={code} key={code}>{languages.of(code.split("-")[0])}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="grid gap-1 text-sm font-medium">
         Delivery notes<textarea className={field} name="deliveryNotes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} rows={3} />

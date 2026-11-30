@@ -6,6 +6,8 @@ test("switches and remembers the theme on a phone", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Pataa" })).toBeVisible();
   await expect(page.locator("html")).toHaveClass("light");
+  await expect(page.getByLabel("Email", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   const googleButton = page.getByRole("button", { name: "Sign in with Google" });
   await expect(googleButton.locator("img")).toHaveAttribute("src", "/google-g.png");
   await expect(googleButton).toHaveCSS("background-color", "rgb(255, 255, 255)");

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
 import { Phone } from "lucide-react";
 import { Drawer } from "./drawer";
@@ -23,7 +24,7 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
         trigger={<Button><Phone />Guide a driver</Button>}>
       <form className="grid gap-4" action={submitPhone}>
         <label className="grid gap-1 text-sm font-medium">Route
-          <select name="routeId" className="w-full rounded-md border bg-background px-3 py-2">{routeOptions}</select>
+          <Select name="routeId">{routeOptions}</Select>
         </label>
         <label className="grid gap-1 text-sm font-medium">Driver phone number
           <input name="driverPhone" type="tel" autoComplete="tel" placeholder="+91" maxLength={25} required className="w-full rounded-md border bg-background px-3 py-2" value={driverPhone} onChange={(event) => setDriverPhone(event.target.value)} />
@@ -38,7 +39,7 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
           <form action={submitTest} className="grid max-w-full gap-2">
             {routes.length === 1 ? <input type="hidden" name="routeId" value={routes[0].id} /> : (
               <label className="grid gap-1 text-sm font-medium">Test route
-                <select name="routeId" className="w-full rounded-md border bg-background px-3 py-2">{routeOptions}</select>
+                <Select name="routeId">{routeOptions}</Select>
               </label>
             )}
             <Button variant="outline" className="justify-self-start" disabled={testing}>{testing ? "Creating…" : "Test call"}</Button>
