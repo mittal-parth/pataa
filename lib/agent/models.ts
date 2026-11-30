@@ -1,7 +1,7 @@
 /** Provides the named Token Factory models used by the agent pipeline. */
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-export const locateModelName = "glm5.3";
+export const locateModelName = "glm5.3-flash";
 export const visionModelName = "glm5.3-flash";
 
 /** Builds an AI SDK model using the server-side Sarvam credential. */
