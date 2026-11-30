@@ -31,11 +31,13 @@ Pataa guides delivery drivers from a landmark to your door.
 
 ## Stack
 
-![Next.js, TypeScript, Tailwind CSS, MapLibre, Supabase, Vercel, Sarvam AI, and Vobiz logos](docs/assets/stack.svg)
+![Sarvam AI, Supabase, Vercel, Vobiz, Next.js, TypeScript, Tailwind CSS, and MapLibre logos](docs/assets/stack.svg)
 
+- **Speech, Route drafting, and voice guidance** · [Sarvam AI](https://www.sarvam.ai/)
+- **Sign-in and data** · Supabase
+- **Hosting** · Vercel
+- **Phone calls** · [Vobiz](https://www.vobiz.ai/)
 - **App and maps** · Next.js, TypeScript, Tailwind CSS, MapLibre
-- **Hosting, sign-in, and data** · Vercel and Supabase
-- **Transcription, Waypoints, and calls** · [Sarvam AI](https://www.sarvam.ai/) and [Vobiz](https://www.vobiz.ai/)
 
 ## Run locally
 
