@@ -7,7 +7,7 @@ Pataa guides delivery drivers from a landmark to your door.
 ## Why we built it
 
 - A map pin can get a Driver to your building. It may miss the right gate, lift, or door.
-- Record the walk once. Pataa can then call Drivers and guide them in a language they speak.
+- Record the walk once. Pataa can then call Drivers and guide them in a language they speak using a voice agent powered by Sarvam.
 
 ## How it works
 
@@ -15,7 +15,7 @@ Pataa guides delivery drivers from a landmark to your door.
 2. **Record a walk.** Start somewhere easy to find, like a main-road turn. Walk to your door and say what the Driver should look for. The app captures photos, location, and narration.
 3. **Review the Route.** Pataa drafts Waypoints from the walk. Check the order and instructions, then mark the Route **Ready**.
 4. **Guide a Driver.** Tap **Guide a driver** and enter their phone number with the country code. The Sarvam AI voice agent calls through Vobiz.
-5. **Give one direction at a time.** The Driver describes what they see. Pataa matches it to a Waypoint, and the agent guides them to the next one. The call status appears in the Place's history.
+5. **Give one direction at a time.** The Driver describes what they see. Pataa matches it to a Waypoint. The multilingual agent gives the next direction in the Driver's language. The call status appears in the Place's history.
 
 ## Mobile app
 
