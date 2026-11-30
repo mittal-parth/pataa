@@ -58,6 +58,8 @@ Pataa guides delivery drivers from a landmark to your door.
 1. Set the Sarvam variables in `.env.local`. Use [`.env.example`](.env.example) for the names, including the model key, published agent version, Vobiz connection ID, and Vobiz caller number.
 2. Set `SARVAM_CALLBACK_ORIGIN` to your public HTTPS app URL. Use that URL for the hooks and tools in [`agent/config.json`](agent/config.json), and set their bearer credential to `SARVAM_TOOL_SECRET`.
 
+For **Guide a driver → In browser**, apply the browser guidance call migration and configure the Sarvam workspace key, organization, workspace, agent ID and committed agent version. The agent’s tool callbacks must use a Pataa instance connected to the same Supabase project. Open Pataa over HTTPS or localhost and allow microphone access. The browser uses Sarvam directly for audio. Vobiz connection settings are only needed for **By phone**.
+
 ### Checks
 
 - `pnpm typecheck` checks types.

@@ -60,12 +60,39 @@ export type GuidanceCall = {
   id: string;
   placeId: string;
   routeId: string;
-  mode: "phone" | "dashboard_test";
+  mode: "phone" | "browser" | "dashboard_test";
   driverPhone?: string;
   status: "created" | "dialing" | "in_progress" | "completed" | "failed";
   sarvamInteractionId?: string;
   durationS?: number;
   createdAt: string;
+};
+
+export type BrowserVoiceSession = {
+  callId: string;
+  url: string;
+  openingLanguage: string;
+};
+
+export type BrowserVoiceResult = {
+  callId: string;
+  interactionId?: string;
+  durationS?: number;
+};
+
+export type BrowserVoiceEvents = {
+  connected: () => void;
+  ended: (error?: string) => void;
+  inputLevel: (level: number) => void;
+  saved: () => void;
+};
+
+export type BrowserVoiceMessage = {
+  type?: string;
+  interaction_id?: string;
+  audio_base64?: string;
+  sample_rate?: number;
+  event_id?: number;
 };
 
 export type ToolCallLog = {
