@@ -110,12 +110,15 @@ test("records a rejected call and logs the provider reason with confidential val
   });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({
-    detail: [{ msg: `Caller +12025550101 is missing from fixture-connection for ${phone}`, input: "fixture-key" }],
+    error: {
+      message: "(422) Invalid Parameter",
+      data: { details: `Caller +12025550101 is missing from fixture-connection for ${phone}; key fixture-key` },
+    },
   }, { status: 422 })));
 
   await expect(placeCall(callId, phone, store)).rejects.toThrow("HTTP 422");
   expect(await store.getCall(callId)).toMatchObject({ status: "failed" });
   expect(warn).toHaveBeenCalledExactlyOnceWith("Sarvam outbound rejected", {
-    callId, status: 422, reason: "Caller [redacted] is missing from [redacted] for [redacted]",
+    callId, status: 422, reason: "Caller [redacted] is missing from [redacted] for [redacted]; key [redacted]",
   });
 });

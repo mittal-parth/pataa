@@ -6,10 +6,14 @@ import type { SarvamLanguage } from "@/lib/types";
 
 const e164 = /^\+[1-9]\d{7,14}$/;
 const responseSchema = z.object({ attempt_id: z.string().min(1) });
+const rejectionDetail = z.union([z.string(), z.array(z.object({ msg: z.string() }))]);
 const rejectionSchema = z.object({
-  detail: z.union([z.string(), z.array(z.object({ msg: z.string() }))]).optional(),
+  detail: rejectionDetail.optional(),
   message: z.string().optional(),
-  error: z.string().optional(),
+  error: z.union([z.string(), z.object({
+    message: z.string().optional(),
+    data: z.object({ details: rejectionDetail.optional() }).optional(),
+  })]).optional(),
 });
 const startingCalls = new Set<string>();
 const languageNames: Record<SarvamLanguage, string> = {
@@ -82,7 +86,9 @@ export async function placeCall(callId: string, driverPhone: string, store?: Sto
     if (!response.ok) {
       const rejection = rejectionSchema.safeParse(await response.json().catch(() => null));
       const { detail, message, error } = rejection.data ?? {};
-      let reason = Array.isArray(detail) ? detail.map(({ msg }) => msg).join("; ") : detail ?? message ?? error;
+      const providerDetail = detail ?? (typeof error === "object" ? error.data?.details : undefined);
+      const providerMessage = typeof error === "object" ? error.message : error;
+      let reason = Array.isArray(providerDetail) ? providerDetail.map(({ msg }) => msg).join("; ") : providerDetail ?? providerMessage ?? message;
       if (reason) {
         for (const value of [...Object.values(settings), driverPhone, webhook.searchParams.get("token")]) {
           if (typeof value === "string" && value.length >= 4) reason = reason.replaceAll(value, "[redacted]");
