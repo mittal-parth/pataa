@@ -119,14 +119,9 @@ textarea { resize: vertical; }
 .sample-meta { margin-block: .8rem 1.2rem; }
 .sign-in-page { min-height: 100dvh; background: var(--surface); }
 .sign-in-story { overflow: hidden; background: var(--sage-card); }
-.sign-in-story img { width: 100%; height: min(72svh, max(16rem, calc(100svh - 14rem))); object-fit: cover; object-position: 50% 40%; }
-.sign-in-form {
-  position: relative; margin-top: -1.75rem; border-radius: 2rem 2rem 0 0; background: var(--surface);
-  padding: 1.5rem max(2.5rem, calc((100% - 72rem) / 2)) max(2rem, env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr);
-  column-gap: clamp(2rem, 6vw, 6rem); row-gap: 1rem;
-}
-.sign-in-brand { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+.sign-in-story img { width: 100%; object-fit: cover; }
+.sign-in-form { position: relative; background: var(--surface); }
+.sign-in-brand { display: flex; justify-content: space-between; align-items: center; }
 .sign-in-form h2 { font-size: clamp(2rem, 3.5vw, 3.4rem); line-height: 1.04; font-weight: 560; letter-spacing: -.06em; text-wrap: balance; }
 .sign-in-description { color: var(--quiet); margin-top: .75rem; max-width: 48ch; }
 .sign-in-methods { min-width: 0; }
@@ -195,6 +190,12 @@ textarea { resize: vertical; }
 .camera-frame span { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .6rem; color: var(--sage-card); font-size: .85rem; }
 
 @media (min-width: 768px) {
+  .sign-in-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: 100dvh; }
+  .sign-in-story { position: relative; }
+  .sign-in-story img { position: absolute; inset: 0; height: 100%; object-position: 64% center; }
+  .sign-in-form { width: min(calc(100% - 3rem), 26rem); margin: auto; padding-block: 2rem; }
+  .sign-in-brand { margin-bottom: 2rem; }
+  .sign-in-methods { margin-top: 1.75rem; }
   .task-drawer { top: 50%; bottom: auto; left: 50%; right: auto; width: min(34rem, 90vw); transform: translate(-50%, -50%); border-radius: var(--radius-card); padding: var(--space-lg); }
   .workspace > .place-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 2rem; }
   .workspace > .place-form .pin-field { grid-column: 2; grid-row: 1 / span 4; }
