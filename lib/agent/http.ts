@@ -5,7 +5,7 @@ import { getDirections, summarizeRoute } from "./directions";
 import { locateDriver, unconfirmedLocation } from "./locate";
 import { completionToken } from "./outbound";
 import type { Store } from "@/lib/store";
-import { locationStates, type AgentResponses, type CallContext, type ToolCallLog } from "@/lib/types";
+import { locationConfirmationStates, locationRetryStates, locationStates, type AgentResponses, type CallContext, type ToolCallLog } from "@/lib/types";
 
 const callRequest = z.object({ call_id: z.uuid() });
 const locationState = z.enum(locationStates).optional();
@@ -104,7 +104,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
       const { transcript, ...fields } = parsed.data;
       input = { ...fields, transcript_supplied: Boolean(transcript) };
       const previous = fields.location_state;
-      if (previous === "end_call" || previous === "confirm_second") {
+      if (previous === "end_call" || previous === locationConfirmationStates.at(-1)) {
         output = { ...unconfirmedLocation(route), location_state: "end_call", direction_position: "start" };
         break;
       }
@@ -120,11 +120,14 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
         }
         match = unconfirmedLocation(route);
       }
-      // Sarvam persists this value for the session across calls to Vercel.
-      const usedFirstAttempt = previous === "retry" || previous === "confirm_first";
+      // Sarvam carries the last outcome between lookups. An ambiguous match and a miss each use one attempt.
+      const attemptIndex = 1 + Math.max(
+        locationRetryStates.findIndex((state) => state === previous),
+        locationConfirmationStates.findIndex((state) => state === previous),
+      );
       const nextState = match.confidence === "high" ? "confirmed"
-        : match.confidence === "medium" ? (usedFirstAttempt ? "confirm_second" : "confirm_first")
-          : usedFirstAttempt ? "end_call" : "retry";
+        : match.confidence === "medium" ? locationConfirmationStates[attemptIndex]
+          : locationRetryStates[attemptIndex] ?? "end_call";
       output = { ...match, location_state: nextState, direction_position: "start" };
       break;
     }
@@ -140,7 +143,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
       }
       input = parsed.data;
       const previous = parsed.data.location_state;
-      if (previous === "locate" || previous === "retry" || previous === "end_call") {
+      if (previous === "locate" || previous === "end_call" || locationRetryStates.some((state) => state === previous)) {
         output = { error: "Location must be confirmed before requesting directions" };
         status = 409;
         break;

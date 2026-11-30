@@ -78,7 +78,9 @@ export type ToolCallLog = {
   createdAt: string;
 };
 
-export const locationStates = ["locate", "retry", "confirm_first", "confirm_second", "confirmed", "end_call"] as const;
+export const locationRetryStates = ["retry", "retry_second", "retry_third", "retry_fourth"] as const;
+export const locationConfirmationStates = ["confirm_first", "confirm_second", "confirm_third", "confirm_fourth", "confirm_fifth"] as const;
+export const locationStates = ["locate", ...locationRetryStates, ...locationConfirmationStates, "confirmed", "end_call"] as const;
 export type LocationState = (typeof locationStates)[number];
 
 export type AgentRequests = {
