@@ -139,7 +139,7 @@ export type RouteEdit = Pick<Route, "name" | "status"> & {
   waypoints: (Pick<Waypoint, "id" | "label" | "instruction" | "coords">)[];
 };
 
-export type MapPin = { id: string; label: string; number: number; coords: LatLng };
+export type MapPin = { id: string; label: string; number: number; coords: LatLng; href?: string };
 
 export type CaptureUpload = {
   ownerId: string;
