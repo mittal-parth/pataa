@@ -14,7 +14,8 @@ const signInErrors: Record<string, string> = {
 /** Presents the available sign-in methods for the current environment. */
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   if (await getOwnerId()) redirect("/");
-  const { error } = await searchParams;
+  const { error, preview } = await searchParams;
+  const showDevSignIn = process.env.NODE_ENV === "development" && preview !== "1";
   const message = typeof error === "string" && Object.hasOwn(signInErrors, error)
     ? signInErrors[error]
     : undefined;
@@ -38,7 +39,7 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
                 Sign in with Google
               </button>
             </form>
-            {process.env.NODE_ENV === "development" && (
+            {showDevSignIn && (
               <form action={signInWithPassword} className="mt-5 grid gap-4 border-t border-border pt-5">
                 <label className="grid gap-1.5 text-sm font-medium">
                   Email
