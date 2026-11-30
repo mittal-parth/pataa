@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FixtureStore, walkFixture, demoCallId } from "@/lib/store/fixture";
 import { handleAgentTool, handleSarvamCompletion } from "./http";
+import * as location from "./locate";
 
 const testSecret = "fixture-only-secret";
 const [place] = walkFixture.places;
@@ -23,6 +24,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.useRealTimers();
 });
@@ -171,20 +173,45 @@ test("returns an unconfirmed location without a model configuration and keeps th
   expect((await store.listToolCalls(demoCallId)).at(-1)?.input).toEqual({ call_id: demoCallId, transcript_supplied: true });
 });
 
-test("ends location attempts after two misses and blocks directions from an unconfirmed position", async () => {
-  const locate = (state: string) => handleAgentTool("locate_driver", request({
-    call_id: demoCallId, description: "I cannot see a landmark.", location_state: state,
-  }), store);
-  const first = await locate("locate");
-  expect(await first.json()).toMatchObject({ confidence: "low", location_state: "retry", next_instruction: "", direction_position: "start" });
-  const second = await locate("retry");
-  expect(await second.json()).toMatchObject({ confidence: "low", location_state: "end_call", next_instruction: "" });
-  const third = await locate("end_call");
-  expect(await third.json()).toMatchObject({ confidence: "low", location_state: "end_call", next_instruction: "" });
-  const directions = await handleAgentTool("get_directions", request({
-    call_id: demoCallId, from_position: 0, location_state: "end_call",
-  }), store);
-  expect(directions.status).toBe(409);
+test("ends after five location misses and blocks directions during every retry", async () => {
+  let state = "locate";
+  for (const next of ["retry", "retry_second", "retry_third", "retry_fourth", "end_call", "end_call"]) {
+    const response = await handleAgentTool("locate_driver", request({
+      call_id: demoCallId, description: "I cannot see a landmark.", location_state: state,
+    }), store);
+    expect(await response.json()).toMatchObject({ confidence: "low", location_state: next, next_instruction: "", direction_position: "start" });
+
+    const directions = await handleAgentTool("get_directions", request({
+      call_id: demoCallId, from_position: 0, location_state: next,
+    }), store);
+    expect(directions.status).toBe(409);
+    state = next;
+  }
+});
+
+test.each([["high", "confirmed"], ["medium", "confirm_fifth"]] as const)("can recover with %s confidence on the fifth location attempt", async (confidence, finalState) => {
+  const gate = route.waypoints[3];
+  const match = { position: gate.position, label: gate.label, reason: "The Driver described the gate.", next_instruction: gate.instruction };
+  const locate = vi.spyOn(location, "locateDriver").mockResolvedValue({ ...match, confidence: "medium" });
+  locate.mockRejectedValueOnce(new DOMException("Location lookup timed out", "TimeoutError"));
+  locate.mockResolvedValueOnce({ ...match, confidence: "low" });
+  let state = "confirmed";
+  for (const next of ["retry", "retry_second", "confirm_third", "confirm_fourth", finalState]) {
+    if (next === finalState) locate.mockResolvedValueOnce({ ...match, confidence });
+    const response = await handleAgentTool("locate_driver", request({
+      call_id: demoCallId, description: "I see the gate.", location_state: state,
+    }), store);
+    expect(await response.json()).toMatchObject({ location_state: next });
+    state = next;
+  }
+
+  if (finalState === "confirm_fifth") {
+    const response = await handleAgentTool("locate_driver", request({
+      call_id: demoCallId, description: "No, it is a different gate.", location_state: state,
+    }), store);
+    expect(await response.json()).toMatchObject({ location_state: "end_call", next_instruction: "" });
+  }
+  expect(locate).toHaveBeenCalledTimes(5);
 });
 
 test("updates a matched fixture call on completion", async () => {
