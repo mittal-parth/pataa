@@ -19,8 +19,8 @@ An Owner records a walk from a findable Start, such as a society gate, to their 
 | Drafting models | Token Factory (OpenAI-compatible, through the AI SDK). Vision: `glm5.3-flash`. Speech to text: Sarvam Saaras. Fallback: Claude. Each task has one model setting |
 | Voice agent | One shared Sarvam agent ([ADR 0001](./adr/0001-one-shared-sarvam-agent.md)). Its config lives in `agent/` and is pushed through the Sarvam MCP server. The app pins one committed version |
 | Calls | Outbound only, using the Vobiz number. Test from the Sarvam dashboard's test call, which doesn't spend Vobiz credit |
-| Locating | Tools, not a fixed script ([ADR 0002](./adr/0002-locate-drivers-by-conversation.md)). `locate_driver` uses `glm5.3` (Claude as fallback) over the Route's Waypoints, with OSM Nominatim for places the Driver names. No GPS or location link from the Driver. No routing for a Driver who is off the Route |
-| Failure | After two failed attempts to locate the Driver, the agent apologises and hangs up |
+| Locating | The Driver describes what they see ([ADR 0002](./adr/0002-locate-drivers-by-conversation.md)). `locate_driver` uses GLM-5.3 Flash ([ADR 0003](./adr/0003-use-flash-for-live-locating.md)) over the Route's Waypoints, with OSM Nominatim available for named places. No Driver GPS, location link, or off-Route routing |
+| Failure | The agent gives the Driver up to five attempts to confirm their current location, then closes politely if it remains unclear |
 | Editing | Allowed at any time, with no versioning. A call reads whatever is saved when it asks |
 | Languages | Every language Sarvam supports, detected automatically. Each Place has an opening language (default Hindi) |
 | Privacy | Only the Owner can start calls. The agent shares directions and delivery notes, never the Owner's name or number |
@@ -127,8 +127,8 @@ Has no UI. Uses only the fixture store. Every step is unit tested, and the evals
    - how it deals with silence while a tool runs.
 
    Produces `agent/config.json` and `agent/prompt.md`.
-2. **Locating** (`lib/agent/`): `locate` (the Driver's words, plus a Nominatim lookup for any named place, plus every Waypoint go to `glm5.3`), and `directions` (Waypoint order and coordinates give the distance and the turn). Includes the `start` summary.
-3. **Evals** (`evals/`): accuracy for each language (85% overall required), plus p50 and p95 latency reported but not enforced. If `glm5.3` falls short, compare Claude.
+2. **Locating** (`lib/agent/`): `locate` matches the Driver's words to the saved Waypoints, with optional named-place lookup. `directions` uses Waypoint order and coordinates. Includes the `start` summary.
+3. **Evals** (`evals/`): accuracy for each language (85% overall required), plus p50 and p95 latency. [ADR 0003](./adr/0003-use-flash-for-live-locating.md) records the model comparison and why we chose Flash.
 4. **Drafting** (`lib/agent/`): Capture → draft Waypoints. Frames are labelled with `glm5.3-flash`, narration is transcribed with Saaras, and spoken lines are attached to the nearest frame by time. Indoor Waypoints come from narration given after GPS stops being useful. Tested against `fixtures/walk-01/capture.json`.
 5. **Real endpoints**: swap the stubs for the real logic, and add the webhook and outbound-call function (`placeCall(callId, driverPhone)`). Full dashboard test calls must pass on the sample Route.
 

@@ -20,7 +20,7 @@ The Pataa Delivery Guidance draft is version 1. Its prompt and connector setting
 
 ## Location and drafting
 
-Run `pnpm eval:locate` with the Sarvam Model API credential. GLM-5.3 matched **38 of 40 (95%)** against the 85% requirement. English and Kannada scored 10/10 each. Hindi and Hinglish scored 9/10 each. Both misses were requests that reached the 9.5 s timeout. End-to-end p50 was 3.12 s and p95 was 9.20 s, including provider failures. Claude was not needed for the accuracy threshold.
+Run `pnpm eval:locate` with the Sarvam Model API credential. The initial GLM-5.3 benchmark matched **38 of 40 (95%)** against the 85% requirement. English and Kannada scored 10/10 each. Hindi and Hinglish scored 9/10 each. Both misses reached the 9.5 s timeout. Lookup p50 was 3.12 s and p95 was 9.20 s, including provider failures. [ADR 0003](../docs/adr/0003-use-flash-for-live-locating.md) records the later comparison, the switch to Flash, and the tool sequence.
 
 The locating eval uses the fixture's mapped OpenStreetMap landmarks. Set `NOMINATIM_BASE_URL` for live queries through a Nominatim service configured for this application.
 
@@ -28,7 +28,7 @@ The drafting unit test reads the sample Capture with mocked Sarvam responses. Th
 
 ## Fast guidance checks
 
-- Run `pnpm test:agent` for local callback tests, including one instruction per response, repeat, blocked advancement, and the two-attempt location limit. It needs no credentials.
+- Run `pnpm test:agent` for local callback tests, including one instruction per response, repeat, blocked advancement, and the five-attempt location limit. It needs no credentials.
 - Run `pnpm eval:guidance` to exercise the agent prompt with typed Driver replies, a fixed fixture match and Pataa directions running in the same process. It uses the existing Sarvam Model API key. There is no deployment or browser setup.
 - Use a real Sarvam voice call when changing speech recognition, audio timing or live callback wiring.
 
