@@ -2,13 +2,35 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Circle } from "lucide-react";
+import { Circle, Clock3, LoaderCircle, LocateFixed, Pause, Play, Square } from "lucide-react";
+import { BackLink } from "@/components/dashboard/navigation";
 import { Button } from "@/components/ui/button";
 import { captureLimits } from "@/lib/capture-limits";
 import type { LatLng, WalkRecording } from "@/lib/types";
 
 const frameIntervalMs = 2000;
 const degrees = Math.PI / 180;
+
+const guide = [
+  {
+    title: "Start at a familiar spot",
+    instruction: "Start recording somewhere your driver can find, like a corner shop or the main gate.",
+    image: "/place-covers/shop.webp",
+    alt: "A corner shop with a green striped awning",
+  },
+  {
+    title: "Show the way",
+    instruction: "Point your camera ahead. Say where to turn and what to look for.",
+    image: "/neighborhood.webp",
+    alt: "A dotted path winds past shops and trees to a home",
+  },
+  {
+    title: "Stop at your door",
+    instruction: "Show the entrance and tap Stop recording. You can then check the directions for your driver.",
+    image: "/place-covers/bungalow.webp",
+    alt: "A purple gate leads to the front door of a house",
+  },
+];
 
 /** Sends one capture request and retries transport and server failures once. */
 async function captureRequest(url: string, options: RequestInit) {
@@ -34,7 +56,7 @@ function distanceBetween(first: LatLng, second: LatLng) {
 }
 
 /** Captures and uploads frames, GPS, compass heading, and audio narration for a walk. */
-export function CaptureWalk({ placeId }: { placeId: string }) {
+export function CaptureWalk({ placeId, placeName }: { placeId: string; placeName: string }) {
   const router = useRouter();
   const preview = useRef<HTMLVideoElement>(null);
   const active = useRef<WalkRecording | null>(null);
@@ -44,9 +66,37 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
   const compass = useRef<number | undefined>(undefined);
   const orientationListener = useRef<((event: DeviceOrientationEvent) => void) | undefined>(undefined);
   const [phase, setPhase] = useState<"idle" | "starting" | "recording" | "uploading" | "drafting">("idle");
+  const [step, setStep] = useState(0);
+  const lastStep = step === guide.length - 1;
+  const [guidePaused, setGuidePaused] = useState(false);
+  const [guideVisible, setGuideVisible] = useState(false);
+  const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const cameraTitle = useRef<HTMLHeadingElement>(null);
   const [gps, setGps] = useState("Waiting for GPS");
   const [progress, setProgress] = useState({ queued: 0, uploaded: 0 });
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (phase === "starting") cameraTitle.current?.focus();
+    if (phase === "idle" && error) startButton.current?.focus();
+  }, [phase, error]);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const applyPreference = () => setGuidePaused(preference.matches);
+    applyPreference();
+    preference.addEventListener("change", applyPreference);
+    return () => preference.removeEventListener("change", applyPreference);
+  }, []);
+
+  useEffect(() => {
+    const updateVisibility = () => setGuideVisible(!document.hidden);
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
 
   /** Releases browser sensors when the walk stops or the Owner leaves the page. */
   function stopSensors() {
@@ -148,6 +198,7 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
 
   /** Obtains device permission and starts a new private capture. */
   async function start() {
+    setElapsed(0);
     setError("");
     setGps("Waiting for GPS");
     setProgress({ queued: 0, uploaded: 0 });
@@ -227,6 +278,7 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
         window.addEventListener("deviceorientationabsolute", orientationListener.current);
       });
       recording.timer = window.setInterval(() => {
+        setElapsed(Math.floor((performance.now() - recording.startedAt) / 1000));
         takeFrame(recording);
         if (recording.frames >= captureLimits.frameCount || performance.now() - recording.startedAt >= captureLimits.durationMs) {
           void finish(recording);
@@ -253,27 +305,92 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
     }
   }
 
+  if (phase === "idle") return (
+    <section className="walk-guide" aria-label="How to record a walk" aria-roledescription="carousel"
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0 || (event.target as HTMLElement).closest("a, button")) return;
+          swipeOrigin.current = { x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerCancel={() => { swipeOrigin.current = null; }}
+        onPointerUp={(event) => {
+          const origin = swipeOrigin.current;
+          swipeOrigin.current = null;
+          if (!origin) return;
+          const distance = event.clientX - origin.x;
+          if (Math.abs(distance) > 45 && Math.abs(distance) > Math.abs(event.clientY - origin.y)) {
+            setStep(Math.max(0, Math.min(guide.length - 1, step + (distance < 0 ? 1 : -1))));
+          }
+        }}>
+      <div className="walk-scene">
+        {guide.map((item, index) => (
+          <img key={item.image} src={item.image} alt={item.alt} aria-hidden={index !== step} draggable={false} />
+        ))}
+        <header className="walk-guide-header">
+          <BackLink href={`/places/${placeId}`} parent={placeName} />
+          <div className="walk-context"><small>{placeName}</small><h1>Record a walk</h1></div>
+        </header>
+      </div>
+      <div className="walk-guide-sheet">
+        <div className="walk-guide-content">
+          <div className="walk-guide-nav">
+            <div className="walk-step-pills" role="group" aria-label="Guide steps">
+              {guide.map((item, index) => (
+                <button key={item.title} type="button" aria-label={`Step ${index + 1} of ${guide.length}: ${item.title}`}
+                  aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}>
+                  <span className="walk-step-track" aria-hidden="true">
+                    <span className="walk-step-fill" data-filled={index < step || (lastStep && index === step)}
+                      data-countdown={index === step && !lastStep}
+                      style={{ animationPlayState: guidePaused || !guideVisible ? "paused" : "running" }}
+                      onAnimationEnd={() => { if (index === step && !lastStep) setStep(index + 1); }} />
+                  </span>
+                </button>
+              ))}
+            </div>
+            {!lastStep && <Button size="icon" variant="ghost" aria-label={guidePaused ? "Resume slideshow" : "Pause slideshow"}
+              onClick={() => setGuidePaused(!guidePaused)}>{guidePaused ? <Play /> : <Pause />}</Button>}
+          </div>
+          <div aria-live={guidePaused || lastStep ? "polite" : "off"} aria-atomic="true" className="walk-guide-copy">
+            {guide.map((item, index) => (
+              <div key={item.title} aria-hidden={index !== step}>
+                <h2>{item.title}</h2>
+                <p>{item.instruction}</p>
+              </div>
+            ))}
+          </div>
+          <div className="walk-guide-actions">
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {lastStep
+              ? <Button ref={startButton} size="lg" onClick={() => void start()}><Circle fill="currentColor" />Start recording</Button>
+              : <span><Clock3 size={15} />Record up to {captureLimits.durationMs / 60000} minutes</span>}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
   return (
-    <div className="capture-panel">
-      <div className="camera-frame">
-      <video ref={preview} autoPlay playsInline muted aria-label="Camera preview" className="aspect-video w-full object-contain" />
-      {phase === "idle" && <span><Camera size={32} />Camera preview</span>}
+    <section className="walk-camera" aria-label="Walk recorder">
+      <video ref={preview} autoPlay playsInline muted aria-label="Camera preview" />
+      <div className="walk-camera-top">
+        {phase === "starting" && <BackLink href={`/places/${placeId}`} parent={placeName} />}
+        <h1 ref={cameraTitle} tabIndex={-1} className="walk-camera-status" aria-live="polite">
+          {phase === "recording" ? <><i aria-hidden="true" />Recording</> :
+            <><LoaderCircle className="animate-spin" size={16} />{phase === "starting" ? "Opening camera…" : phase === "uploading" ? "Saving walk…" : "Drafting directions…"}</>}
+        </h1>
+        {phase === "recording" && <span className="walk-time" role="timer" aria-label="Recording time">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>}
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
-        {(phase === "starting" || phase === "recording") && <span className="text-sm">{gps}</span>}
-        {phase === "recording" && <span className="text-sm font-medium text-destructive">Recording</span>}
-        {phase === "drafting" && <span role="status" className="text-sm">Drafting…</span>}
+      <div className="walk-camera-bottom">
+        {phase === "recording" && <span className="walk-camera-gps"><LocateFixed size={16} />{gps}</span>}
+        {(phase === "recording" || phase === "uploading") && (
+          <label className="walk-upload">
+            {phase === "uploading" && progress.uploaded === progress.queued ? "Uploading narration…" : `Frames uploaded ${progress.uploaded} of ${progress.queued}`}
+            {phase === "uploading" && <progress max={Math.max(1, progress.queued)} value={progress.uploaded} />}
+          </label>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {phase === "recording" && <Button size="lg" className="walk-stop-recording" onClick={() => { if (active.current) void finish(active.current); }}><Square fill="currentColor" />Stop recording</Button>}
       </div>
-      {(phase === "recording" || phase === "uploading") && (
-        <label className="grid gap-1 text-sm">
-          {phase === "uploading" && progress.uploaded === progress.queued ? "Uploading narration…" : `Frames uploaded ${progress.uploaded} of ${progress.queued}`}
-          <progress className="w-full" max={Math.max(1, progress.queued)} value={progress.uploaded} />
-        </label>
-      )}
-      {phase === "idle" && <p className="text-sm text-muted-foreground">Start somewhere a driver can find. Describe each turn as you walk. You can record for up to four minutes.</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {(phase === "idle" || phase === "starting") && <Button className="justify-self-start" disabled={phase === "starting"} onClick={() => void start()}><Circle size={14} fill="currentColor" />{phase === "starting" ? "Opening camera…" : "Record"}</Button>}
-      {phase === "recording" && <Button className="justify-self-start" onClick={() => { if (active.current) void finish(active.current); }}>Stop recording</Button>}
-    </div>
+    </section>
   );
 }

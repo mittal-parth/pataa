@@ -177,14 +177,11 @@ textarea { resize: vertical; }
 .drawer-overlay { position: fixed; inset: 0; z-index: 40; background: #101e1a70; }
 .task-drawer { position: fixed; bottom: 0; inset-inline: 0; z-index: 50; background: var(--surface); padding: 1.3rem 1.4rem max(1.4rem, env(safe-area-inset-bottom)); border-radius: 1.7rem 1.7rem 0 0; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
 .drawer-heading { margin-bottom: .6rem; }
-.place-form, .capture-panel { display: grid; gap: 1rem; align-content: start; min-width: 0; }
-.workspace > .place-form, .capture-panel { border: 1px solid var(--rule); border-radius: var(--radius-card); padding: clamp(1rem, 2.5vw, 2rem); background: var(--surface); }
+.place-form { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.workspace > .place-form { border: 1px solid var(--rule); border-radius: var(--radius-card); padding: clamp(1rem, 2.5vw, 2rem); background: var(--surface); }
 .workspace > .place-form { max-width: 65rem; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .editor-layout { min-width: 0; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--space-md); align-items: start; }
-.capture-panel { max-width: 46rem; }
-.camera-frame { position: relative; background: var(--card-ink); border-radius: 1rem; overflow: hidden; }
-.camera-frame span { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .6rem; color: var(--sage-card); font-size: .85rem; }
 
 @media (min-width: 768px) {
   .sign-in-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: 100dvh; }
@@ -391,4 +388,85 @@ label.entry-field:has(:user-invalid), .waypoint-notebook label:has(:user-invalid
 @media (max-width: 360px) {
   .coordinate-pair label.entry-field { display: grid; gap: 0; justify-content: stretch; }
   .coordinate-pair label.entry-field input { text-align: left; }
+}
+
+/* Hallmark · macrostructure: illustrated walk guide · tone: quiet and practical · anchor hue: forest */
+.workspace:has(> .walk-guide) { padding-block: clamp(1rem, 3vw, 2.5rem); }
+.walk-guide {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  min-height: clamp(29rem, 70dvh, 45rem); overflow: hidden; touch-action: pan-y pinch-zoom;
+  border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--surface);
+}
+.walk-scene { position: relative; isolation: isolate; background: var(--sage-card); }
+.walk-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; opacity: 1; transition: opacity .36s ease-in-out; }
+.walk-scene > img[aria-hidden="true"] { opacity: 0; pointer-events: none; }
+.walk-guide-header {
+  position: absolute; top: 1rem; left: 1rem; max-width: calc(100% - 2rem);
+  display: flex; align-items: center; gap: .65rem; padding: .35rem 1.1rem .35rem .35rem;
+  border-radius: var(--radius-pill); background: var(--surface);
+}
+.walk-guide-header .floating-back { background: var(--leaf); border: 0; box-shadow: none; }
+.walk-guide-sheet { position: relative; display: grid; align-content: center; padding: clamp(1.5rem, 4vw, 3.5rem); background: var(--surface); }
+.walk-guide-content { width: 100%; min-width: 0; }
+.walk-guide-nav { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: .75rem; }
+.walk-step-pills { --walk-step-duration: 4.5s; display: flex; justify-self: start; }
+.walk-step-pills button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: .5rem; }
+.walk-step-track { overflow: hidden; width: 1.75rem; height: .25rem; border-radius: var(--radius-pill); background: var(--rule); }
+.walk-step-pills button:first-child .walk-step-track { justify-self: end; }
+.walk-step-pills button:last-child .walk-step-track { justify-self: start; }
+.walk-step-fill { display: block; height: 100%; background: var(--quiet); transform-origin: left; transform: scaleX(0); }
+.walk-step-fill[data-filled="true"] { transform: scaleX(1); }
+.walk-step-pills button:not([aria-current]) .walk-step-fill { opacity: .55; }
+.walk-step-fill[data-countdown="true"] { animation: walk-countdown var(--walk-step-duration) linear both; }
+.walk-step-pills button[aria-current] .walk-step-track { background: color-mix(in srgb, var(--quiet) 30%, var(--rule)); }
+@keyframes walk-countdown { from { transform: scaleX(.04); } to { transform: scaleX(1); } }
+.walk-guide-copy { display: grid; margin-block: 1.5rem 2.25rem; }
+.walk-guide-copy > div { grid-area: 1 / 1; opacity: 1; transition: opacity .2s ease-out .1s; }
+.walk-guide-copy > div[aria-hidden="true"] { opacity: 0; pointer-events: none; user-select: none; transition: opacity .1s ease-out; }
+.walk-guide-copy h2 { font-weight: 570; font-size: clamp(2.25rem, 4vw, 3.75rem); line-height: 1.02; letter-spacing: -.064em; text-wrap: balance; }
+.walk-guide-copy p { margin-top: .9rem; font-size: 1.04rem; line-height: 1.5; color: var(--quiet); max-width: 35ch; }
+.walk-guide-actions { display: grid; gap: .75rem; }
+.walk-guide-actions > span, .walk-camera-gps { display: flex; align-items: center; justify-content: center; gap: .45rem; font-size: .8rem; }
+.walk-guide-actions > span { min-height: 3rem; justify-content: flex-start; color: var(--quiet); }
+
+body:has(.walk-camera) .app-header { display: none; }
+.workspace:has(> .walk-camera) { width: 100%; padding: 0; }
+.walk-camera {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  min-height: 100dvh; padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  background: var(--card-ink); color: var(--map-white);
+}
+.walk-camera video { z-index: -2; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.walk-camera::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--card-ink) 90%, transparent), transparent 35%);
+}
+.walk-camera-top { width: 100%; display: flex; align-items: center; gap: .6rem; }
+.walk-camera-top .floating-back { color: var(--ink); }
+.walk-camera-status, .walk-time, .walk-camera-gps, .walk-upload, .walk-camera-bottom > p {
+  background: var(--card-ink); color: var(--map-white); border-radius: var(--radius-pill); padding: .5rem .85rem;
+}
+.walk-camera-status { display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 600; }
+.walk-camera-status i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--peach-card); }
+.walk-time { margin-left: auto; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.walk-camera-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; max-width: 24rem; }
+.walk-upload { display: grid; gap: .5rem; text-align: center; font-size: .8rem; }
+.walk-upload:has(progress) { min-width: 15rem; border-radius: 1rem; }
+.walk-upload progress { width: 100%; accent-color: var(--sage-card); }
+.walk-stop-recording { width: 100%; margin-top: .25rem; background: var(--map-white); color: var(--card-ink); }
+.walk-stop-recording:hover { background: var(--sage-card); }
+
+@media (max-width: 767px) {
+  .workspace:has(> .walk-guide) { padding: 0; width: 100%; }
+  .walk-guide { min-height: calc(100dvh - 3.8rem - 1px); border: 0; border-radius: 0;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(11rem, 1fr) auto; }
+  .walk-guide-sheet { margin-top: -1.5rem; border-radius: 1.6rem 1.6rem 0 0; padding: 1.25rem 1.4rem max(1.4rem, env(safe-area-inset-bottom)); }
+  .walk-guide-copy { margin-block: .85rem 1.5rem; }
+  .walk-guide-copy p { margin-top: .6rem; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-scene > img, .walk-guide-copy > div { transition: none; }
+  .walk-camera-status svg { animation: none; }
+  /* Autoplay is opt-in with reduced motion. Preserve the reading time when resumed. */
+  .walk-step-fill[data-countdown="true"] { animation-duration: var(--walk-step-duration) !important; animation-timing-function: steps(1, end); }
 }
