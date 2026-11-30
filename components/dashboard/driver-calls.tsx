@@ -35,7 +35,7 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
   if (!routes.length) return <p className="text-sm text-muted-foreground">Mark a route Ready to guide a driver.</p>;
 
   return (
-    <Drawer title="Guide a driver" description="Choose a route and enter the driver’s number. This saves a test call record without dialing."
+    <Drawer title="Guide a driver" description="Choose a route and enter the phone number the guidance agent should call."
         trigger={<Button><Phone />Guide a driver</Button>}>
       <form className="grid gap-4" action={submitPhone}>
         <label className="entry-field">Route
@@ -44,7 +44,7 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
         <label className="entry-field">Driver phone number
           <input name="driverPhone" type="tel" autoComplete="tel" placeholder="+91" maxLength={25} required value={driverPhone} onChange={(event) => setDriverPhone(event.target.value)} />
         </label>
-        <Button className="w-full" disabled={calling}>{calling ? "Saving…" : "Start call"}</Button>
+        <Button className="w-full" disabled={calling}>{calling ? "Requesting call…" : "Start call"}</Button>
         {phoneState.error && <p role="alert" className="text-sm text-destructive">{phoneState.error}</p>}
         {phoneState.message && <p role="status" className="text-sm">{phoneState.message}</p>}
       </form>

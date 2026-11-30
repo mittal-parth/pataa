@@ -165,9 +165,11 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Driver phone number").fill("+12025550123");
     await sheet.getByRole("button", { name: "Start call" }).click();
-    await expect(sheet.getByText("Call saved for testing. No phone call was placed.")).toBeVisible();
+    await expect(sheet.getByRole("alert")).toHaveText("Phone calling is unavailable. Check the Vobiz connection settings.");
     await sheet.getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("list", { name: "Call history" }).getByRole("listitem").first().getByText("+12025550123")).toBeVisible();
+    const failedCall = page.getByRole("list", { name: "Call history" }).getByRole("listitem").first();
+    await expect(failedCall).toContainText("+12025550123");
+    await expect(failedCall).toContainText("failed");
 
     await context.grantPermissions(["geolocation", "camera", "microphone"]);
     await context.setGeolocation({ latitude: 12.9603, longitude: 77.6433, accuracy: 8 });

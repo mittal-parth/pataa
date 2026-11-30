@@ -1,14 +1,24 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { startCall } from "@/app/(dashboard)/actions";
 import { FixtureStore, walkFixture } from "@/lib/store/fixture";
 import { handleSarvamCompletion } from "./http";
 import { placeCall } from "./outbound";
+
+const { getDashboardStore } = vi.hoisted(() => ({ getDashboardStore: vi.fn() }));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/dashboard", async () => {
+  const { z } = await import("zod");
+  return { coordinates: z.unknown(), requirePlace: vi.fn() };
+});
+vi.mock("@/lib/store/server", () => ({ getDashboardStore }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
-test("places each Guidance call once and accepts only its own completion token", async () => {
+beforeEach(() => {
   for (const [name, value] of Object.entries({
     SARVAM_API_KEY: "fixture-key",
     SARVAM_ORG_ID: "fixture-org",
@@ -20,7 +30,37 @@ test("places each Guidance call once and accepts only its own completion token",
     SARVAM_CALLBACK_ORIGIN: "https://pataa.test",
     SARVAM_WEBHOOK_SECRET: "fixture-webhook-secret-at-least-32-characters",
   })) vi.stubEnv(name, value);
+});
 
+test("Start call sends the entered destination and the configured caller to Sarvam", async () => {
+  const [route] = walkFixture.routes;
+  const store = new FixtureStore(walkFixture);
+  getDashboardStore.mockResolvedValue(store);
+  const submit = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ attempt_id: "sarvam-attempt" }));
+  vi.stubGlobal("fetch", submit);
+  const form = new FormData();
+  form.set("routeId", route.id);
+  form.set("driverPhone", "+1 (202) 555-0102");
+
+  expect(await startCall(route.placeId, "phone", {}, form)).toEqual({
+    message: "Call requested. Check Call history for the outcome.",
+  });
+  expect(submit).toHaveBeenCalledExactlyOnceWith(
+    "https://apps.sarvam.ai/api/outbounds/v1/orgs/fixture-org/workspaces/fixture-workspace/outbounds",
+    expect.objectContaining({ method: "POST" }),
+  );
+  const [call] = await store.listCalls(route.placeId);
+  expect(call).toMatchObject({ status: "dialing", driverPhone: "+12025550102" });
+  expect(JSON.parse(String(submit.mock.calls[0][1].body))).toMatchObject({
+    app_config: {
+      connection_config: { connection_id: "fixture-connection", agent_phone_number: "+12025550101" },
+      agent_variables: { call_id: call.id },
+    },
+    user_config: { user_phone_number: "+12025550102" },
+  });
+});
+
+test("places each Guidance call once and accepts only its own completion token", async () => {
   const [route] = walkFixture.routes;
   const store = new FixtureStore(walkFixture);
   const callId = crypto.randomUUID();
