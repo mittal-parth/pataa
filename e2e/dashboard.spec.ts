@@ -41,10 +41,10 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
       throw new Error("Could not fill the development sign-in form.");
     }
     await page.getByRole("button", { name: "Sign in with email" }).click();
-    await expect(page.getByRole("heading", { name: "Places" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Places", exact: true })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Places" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Places", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Add a place" }).click();
     await page.getByLabel("Place name").fill("Dashboard test place");
     await page.getByLabel("Latitude").fill("12.9603");
@@ -52,11 +52,14 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.getByRole("button", { name: "Save place" }).click();
     await expect(page.getByRole("heading", { name: "Dashboard test place" })).toBeVisible();
     const placeUrl = page.url();
+    await page.getByRole("button", { name: "Edit place" }).click();
     await page.getByLabel("Delivery notes").fill("Use Gate 2.");
     await page.getByRole("button", { name: "Save place" }).click();
     await expect(page.getByText("Place saved.")).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel("Delivery notes")).toHaveValue("Use Gate 2.");
+    await page.getByRole("button", { name: "Edit place" }).click();
+    await expect(page.getByRole("dialog").getByLabel("Delivery notes")).toHaveValue("Use Gate 2.");
+    await page.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("link", { name: "Places", exact: true }).click();
     await page.getByRole("button", { name: "Open sample place" }).click();
@@ -64,8 +67,14 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.getByRole("link", { name: /Airport Road sidewalk to Gate 2/ }).click();
     await expect(page.getByLabel("Label", { exact: true }).last()).toHaveValue("Fourth-floor lift landing");
     const editorUrl = page.url();
-    const pin = page.getByRole("button", { name: "Move pin for West driveway" });
+    // The editable sample keeps its saved ordering between test runs.
+    const labels = page.getByLabel("Label", { exact: true });
+    const firstLabel = await labels.first().inputValue();
+    const secondLabel = await labels.nth(1).inputValue();
+    const pin = page.getByRole("button", { name: `Move pin for ${firstLabel}`, exact: true });
     await expect(pin).toBeVisible();
+    await page.getByLabel("Map style").selectOption("street");
+    await expect(page.getByLabel("Map style")).toHaveValue("street");
     const latitude = page.getByLabel("Latitude").first();
     const beforeMove = await latitude.inputValue();
     await pin.press("Shift+ArrowUp");
@@ -80,7 +89,9 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.mouse.up();
     await expect(latitude).not.toHaveValue(afterKeyboardMove);
     await page.getByRole("button", { name: "Move waypoint 2 up" }).click();
-    await expect(page.getByLabel("Label", { exact: true }).first()).toHaveValue("Second driveway crossing");
+    await expect(labels.first()).toHaveValue(secondLabel);
+    await page.getByRole("button", { name: "Move waypoint 2 up" }).click();
+    await expect(labels.first()).toHaveValue(firstLabel);
     await page.getByRole("button", { name: "Add text-only waypoint" }).click();
     await page.getByLabel("Label", { exact: true }).last().fill("Apartment door");
     await page.getByLabel("Instruction", { exact: true }).last().fill("Ring the bell.");
@@ -102,9 +113,12 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.getByRole("button", { name: "Save route" }).click();
     await expect(page.getByText("Route saved.")).toBeVisible();
     await page.getByRole("link", { name: "Diamond District", exact: true }).click();
+    await page.getByRole("button", { name: "Guide a driver" }).click();
+    await page.getByText("Development tools", { exact: true }).click();
     await page.getByRole("button", { name: "Test call", exact: true }).click();
     await expect(page.getByText("Paste this call ID into the Sarvam dashboard.")).toBeVisible();
-    const callId = await page.locator("code").first().innerText();
+    const callId = await page.getByRole("dialog").locator("code").innerText();
+    await page.getByRole("button", { name: "Close" }).click();
     const agentStart = await page.request.post("/api/agent/start", {
       data: { call_id: callId },
       headers: { authorization: "Bearer playwright-fixture-secret" },
@@ -129,15 +143,17 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     });
     expect(completion.status()).toBe(204);
     await page.reload();
+    await page.getByText(/^Call history \(\d+\)$/).click();
     await expect(page.getByRole("list", { name: "Call history" }).getByText(interactionId)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", `https://example.test/calls/${interactionId}`);
+    const recordedCall = page.getByRole("list", { name: "Call history" }).getByRole("listitem").filter({ hasText: interactionId });
+    await expect(recordedCall.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", `https://example.test/calls/${interactionId}`);
     await page.getByRole("button", { name: "Guide a driver" }).click();
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Driver phone number").fill("+12025550123");
     await sheet.getByRole("button", { name: "Start call" }).click();
     await expect(sheet.getByText("Call saved for testing. No phone call was placed.")).toBeVisible();
     await sheet.getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("list", { name: "Call history" }).getByText("+12025550123")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Call history" }).getByRole("listitem").first().getByText("+12025550123")).toBeVisible();
 
     await context.grantPermissions(["geolocation", "camera", "microphone"]);
     await context.setGeolocation({ latitude: 12.9603, longitude: 77.6433, accuracy: 8 });

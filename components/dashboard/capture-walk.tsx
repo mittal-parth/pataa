@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Camera, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { captureLimits } from "@/lib/capture-limits";
 import type { LatLng, WalkRecording } from "@/lib/types";
@@ -253,8 +254,11 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
   }
 
   return (
-    <div className="grid max-w-2xl gap-4">
-      <video ref={preview} autoPlay playsInline muted aria-label="Camera preview" className="aspect-video w-full rounded-lg bg-black object-contain" />
+    <div className="capture-panel">
+      <div className="camera-frame">
+      <video ref={preview} autoPlay playsInline muted aria-label="Camera preview" className="aspect-video w-full object-contain" />
+      {phase === "idle" && <span><Camera size={32} />Camera preview</span>}
+      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
         {(phase === "starting" || phase === "recording") && <span className="text-sm">{gps}</span>}
         {phase === "recording" && <span className="text-sm font-medium text-destructive">Recording</span>}
@@ -268,7 +272,7 @@ export function CaptureWalk({ placeId }: { placeId: string }) {
       )}
       {phase === "idle" && <p className="text-sm text-muted-foreground">Start somewhere a driver can find. Describe each turn as you walk. You can record for up to four minutes.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {(phase === "idle" || phase === "starting") && <Button className="justify-self-start" disabled={phase === "starting"} onClick={() => void start()}>{phase === "starting" ? "Opening camera…" : "Record"}</Button>}
+      {(phase === "idle" || phase === "starting") && <Button className="justify-self-start" disabled={phase === "starting"} onClick={() => void start()}><Circle size={14} fill="currentColor" />{phase === "starting" ? "Opening camera…" : "Record"}</Button>}
       {phase === "recording" && <Button className="justify-self-start" onClick={() => { if (active.current) void finish(active.current); }}>Stop recording</Button>}
     </div>
   );

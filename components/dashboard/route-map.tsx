@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, Map as MapLibre, Marker, NavigationControl, type GeoJSONSource } from "maplibre-gl";
 import type { LatLng, MapPin } from "@/lib/types";
-import { Button } from "@/components/ui/button";
+import { Layers } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const streetTiles = process.env.NEXT_PUBLIC_STREET_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -14,7 +14,7 @@ const satelliteAttribution = process.env.NEXT_PUBLIC_SATELLITE_ATTRIBUTION;
 export function RouteMap({ center, pins, onMove, onPick, line = false }: {
   center: LatLng;
   pins: MapPin[];
-  onMove: (id: string, coords: LatLng) => void;
+  onMove?: (id: string, coords: LatLng) => void;
   onPick?: (coords: LatLng) => void;
   line?: boolean;
 }) {
@@ -22,7 +22,7 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
   const initial = useRef({ center, pins });
   const [map, setMap] = useState<MapLibre>();
   const [unavailable, setUnavailable] = useState(false);
-  const [satellite, setSatellite] = useState(false);
+  const [layer, setLayer] = useState("soft");
 
   useEffect(() => {
     if (!container.current) return;
@@ -51,11 +51,11 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
             route: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
           },
           layers: [
-            { id: "street", type: "raster", source: "street" },
+            { id: "street", type: "raster", source: "street", paint: { "raster-saturation": -0.45, "raster-contrast": -0.08 } },
             ...(satelliteTiles && satelliteAttribution ? [{
               id: "satellite", type: "raster" as const, source: "satellite", layout: { visibility: "none" as const },
             }] : []),
-            { id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#215de5", "line-width": 4 } },
+            { id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": getComputedStyle(container.current).getPropertyValue("--map-green").trim(), "line-width": 4 } },
           ],
         },
       });
@@ -65,7 +65,7 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
     }
 
     instance.addControl(new NavigationControl({ showCompass: false }));
-    if (pins.length > 1) {
+    if (pins.length > 1 && !pins[0].href) {
       const bounds = new LngLatBounds();
       for (const { coords } of pins) bounds.extend([coords.lng, coords.lat]);
       instance.fitBounds(bounds, { padding: 54, maxZoom: 18, duration: 0 });
@@ -76,13 +76,21 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
 
   useEffect(() => {
     if (!map) return;
-    const markers = pins.map(({ id, label, number, coords }) => {
-      const element = document.createElement("button");
-      element.type = "button";
-      element.className = "flex size-11 cursor-grab items-center justify-center rounded-full border-2 border-white bg-blue-700 font-semibold text-white shadow focus-visible:outline-2 active:cursor-grabbing";
-      element.textContent = String(number);
-      element.setAttribute("aria-label", `Move pin for ${label || `waypoint ${number}`}`);
-      const marker = new Marker({ element, draggable: true }).setLngLat([coords.lng, coords.lat]).addTo(map);
+    // Keep the library map framed around the search results as the list changes.
+    if (pins[0]?.href) {
+      const bounds = new LngLatBounds();
+      for (const { coords } of pins) bounds.extend([coords.lng, coords.lat]);
+      map.fitBounds(bounds, { padding: 46, maxZoom: 17, duration: 0 });
+    }
+    const markers = pins.map(({ id, label, number, coords, href }) => {
+      const element = document.createElement(onMove ? "button" : href ? "a" : "span");
+      if (element instanceof HTMLButtonElement) element.type = "button";
+      if (element instanceof HTMLAnchorElement && href) element.href = href;
+      element.className = onMove ? "map-pin movable" : "map-pin destination";
+      element.textContent = onMove || href ? String(number) : "●";
+      element.setAttribute("aria-label", onMove ? `Move pin for ${label || `waypoint ${number}`}` : label);
+      const marker = new Marker({ element, draggable: Boolean(onMove) }).setLngLat([coords.lng, coords.lat]).addTo(map);
+      if (!onMove) return marker;
       marker.on("dragend", () => {
         const { lat, lng } = marker.getLngLat().wrap();
         onMove(id, { lat, lng });
@@ -90,6 +98,7 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
       });
       element.dataset.pinId = id;
       element.addEventListener("keydown", (event) => {
+        if (!(event instanceof KeyboardEvent)) return;
         const offsets: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
         const offset = offsets[event.key];
         if (!offset) return;
@@ -123,20 +132,21 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
   }, [map, onPick]);
 
   useEffect(() => {
-    if (!map?.getLayer("satellite")) return;
-    map.setLayoutProperty("street", "visibility", satellite ? "none" : "visible");
-    map.setLayoutProperty("satellite", "visibility", satellite ? "visible" : "none");
-  }, [map, satellite]);
+    if (!map) return;
+    map.setPaintProperty("street", "raster-saturation", layer === "soft" ? -0.45 : 0);
+    map.setPaintProperty("street", "raster-contrast", layer === "soft" ? -0.08 : 0);
+    if (map.getLayer("satellite")) {
+      map.setLayoutProperty("street", "visibility", layer === "satellite" ? "none" : "visible");
+      map.setLayoutProperty("satellite", "visibility", layer === "satellite" ? "visible" : "none");
+    }
+  }, [map, layer]);
 
-  return (
-    <div className="relative">
-      <div ref={container} className="h-64 w-full overflow-hidden rounded-lg border bg-muted sm:h-80" aria-label="Route map" hidden={unavailable} />
-      {unavailable && <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">The map couldn’t open on this device. You can enter coordinates below.</p>}
-      {map && satelliteTiles && satelliteAttribution && (
-        <Button type="button" variant="outline" className="absolute top-2 left-2" aria-pressed={satellite} onClick={() => setSatellite(!satellite)}>
-          Satellite
-        </Button>
-      )}
-    </div>
-  );
+  return <div className="map-frame">
+    <div ref={container} className="map-canvas" aria-label="Route map" hidden={unavailable} />
+    {unavailable && <p role="status" className="map-fallback">{onMove ? "The map couldn’t open on this device. You can enter coordinates below." : "The map couldn’t open on this device."}</p>}
+    {map && <label className="map-layers"><Layers size={16} /><select aria-label="Map style" value={layer} onChange={(event) => setLayer(event.target.value)}>
+      <option value="soft">Soft streets</option><option value="street">Standard streets</option>
+      {satelliteTiles && satelliteAttribution && <option value="satellite">Satellite</option>}
+    </select></label>}
+  </div>;
 }

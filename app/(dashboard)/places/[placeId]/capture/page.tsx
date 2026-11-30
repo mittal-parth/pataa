@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/dashboard/navigation";
 import { CaptureWalk } from "@/components/dashboard/capture-walk";
 import { requirePlace } from "@/lib/dashboard";
 
@@ -8,8 +8,7 @@ export default async function CapturePage({ params }: { params: Promise<{ placeI
   const place = await requirePlace(placeId);
   return (
     <>
-      <Link href={`/places/${placeId}`} className="text-sm underline underline-offset-4">{place.name}</Link>
-      <h1 className="mt-3 mb-6 text-2xl font-semibold tracking-tight">Record a walk</h1>
+      <PageHeader href={`/places/${placeId}`} parent={place.name}>Record a walk</PageHeader>
       <CaptureWalk placeId={placeId} />
     </>
   );

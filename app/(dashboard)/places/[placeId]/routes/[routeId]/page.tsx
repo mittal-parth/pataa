@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/dashboard/navigation";
 import { notFound } from "next/navigation";
 import { RouteEditor } from "@/components/dashboard/route-editor";
 import { requirePlace } from "@/lib/dashboard";
@@ -15,8 +15,7 @@ export default async function RoutePage({ params }: { params: Promise<{ placeId:
 
   return (
     <>
-      <Link href={`/places/${placeId}`} className="text-sm underline underline-offset-4">{place.name}</Link>
-      <h1 className="mt-3 mb-6 text-2xl font-semibold tracking-tight">Edit route</h1>
+      <PageHeader href={`/places/${placeId}`} parent={place.name}>Edit route</PageHeader>
       <RouteEditor key={routeId} route={route} center={place.pin} save={saveRoute.bind(null, placeId, routeId)} />
     </>
   );

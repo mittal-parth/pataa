@@ -33,7 +33,7 @@ export function PlaceForm({ place, action }: {
   const movePin = useCallback((_: string, coords: LatLng) => setPin(coords), [setPin]);
 
   return (
-    <form action={submit} className="grid max-w-2xl gap-4">
+    <form action={submit} className="place-form">
       <label className="grid gap-1 text-sm font-medium">
         Place name<input className={field} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
       </label>
@@ -46,7 +46,7 @@ export function PlaceForm({ place, action }: {
       <label className="grid gap-1 text-sm font-medium">
         Delivery notes<textarea className={field} name="deliveryNotes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} rows={3} />
       </label>
-      <fieldset className="grid min-w-0 gap-2">
+      <fieldset className="pin-field grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">Place pin</legend>
         <RouteMap center={place?.pin ?? defaultCenter} pins={pins} onMove={movePin} onPick={setPin} />
         <p className="text-sm text-muted-foreground">Tap the map, drag the pin, or enter coordinates.</p>
@@ -59,7 +59,7 @@ export function PlaceForm({ place, action }: {
           </label>
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="form-actions">
         <Button disabled={pending}>{pending ? "Saving…" : "Save place"}</Button>
         {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
         {state.message && <p role="status" className="text-sm">{state.message}</p>}

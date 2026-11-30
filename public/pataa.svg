@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Pataa</title>
+  <rect width="64" height="64" rx="17" fill="#154437"/>
+  <path d="M14 47h13c5.5 0 9-3 10-7" stroke="#D4C7FA" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="14" cy="47" r="4.5" fill="#D4C7FA"/>
+  <path fill="#F5F7DC" fill-rule="evenodd" d="M37 10a14 14 0 0 0-14 14c0 8 7.5 14.5 12.7 19.3a2 2 0 0 0 2.6 0C43.5 38.5 51 32 51 24a14 14 0 0 0-14-14Zm0 8.2a5.8 5.8 0 1 1 0 11.6 5.8 5.8 0 0 1 0-11.6Z"/>
+</svg>

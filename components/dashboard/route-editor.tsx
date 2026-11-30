@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useTransition } from "react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { waypointPhotoUrl } from "@/lib/capture-media";
 import type { DashboardFormState, LatLng, Route, RouteEdit, Waypoint } from "@/lib/types";
@@ -48,7 +49,8 @@ export function RouteEditor({ route, center, save }: {
         setFeedback(result);
       });
     }}>
-      <fieldset disabled={pending} className="grid min-w-0 gap-5">
+      <fieldset disabled={pending} className="editor-layout">
+        <div className="editor-map-panel">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
           <label className="grid gap-1 text-sm font-medium">Route name
             <input className={field} required maxLength={120} value={name} onChange={(event) => { setName(event.target.value); setFeedback({}); }} />
@@ -61,25 +63,27 @@ export function RouteEditor({ route, center, save }: {
         </div>
         <RouteMap center={center} pins={pins} onMove={movePin} line />
         {pins.length > 0 && <p className="text-sm text-muted-foreground">Drag a pin to move it, or focus it and use the arrow keys.</p>}
-        <h2 className="text-lg font-semibold">Waypoints</h2>
+        </div>
+        <div className="waypoint-panel">
+        <div className="section-row"><h2 className="section-title">Waypoints</h2><span className="count">{waypoints.length}</span></div>
         {waypoints.length === 0 && <p className="text-sm text-muted-foreground">Add a waypoint to begin this route.</p>}
         <ol className="grid gap-3">
           {waypoints.map((waypoint, index) => {
             const photo = waypointPhotoUrl(waypoint.photoPath);
             return (
-              <li key={waypoint.id} className="grid min-w-0 gap-3 rounded-lg border p-4">
+              <li key={waypoint.id} className="waypoint-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold">{index + 1}. {index === 0 ? "Start" : "Waypoint"}</h3>
+                  <h3 className="font-semibold"><span className="waypoint-number">{index + 1}</span> {index === 0 ? "Start" : "Waypoint"}</h3>
                   <div className="flex flex-wrap gap-1">
-                    <Button type="button" variant="ghost" disabled={index === 0} aria-label={`Move waypoint ${index + 1} up`} onClick={() => reorder(index, -1)}>↑</Button>
-                    <Button type="button" variant="ghost" disabled={index === waypoints.length - 1} aria-label={`Move waypoint ${index + 1} down`} onClick={() => reorder(index, 1)}>↓</Button>
-                    <Button type="button" variant="ghost" aria-label={`Delete waypoint ${index + 1}`} onClick={() => {
+                    <Button type="button" size="icon" variant="ghost" disabled={index === 0} aria-label={`Move waypoint ${index + 1} up`} onClick={() => reorder(index, -1)}><ArrowUp /></Button>
+                    <Button type="button" size="icon" variant="ghost" disabled={index === waypoints.length - 1} aria-label={`Move waypoint ${index + 1} down`} onClick={() => reorder(index, 1)}><ArrowDown /></Button>
+                    <Button type="button" size="icon" variant="ghost" aria-label={`Delete waypoint ${index + 1}`} onClick={() => {
                       setWaypoints((current) => current.filter(({ id }) => id !== waypoint.id));
                       setFeedback({});
-                    }}>Delete</Button>
+                    }}><Trash2 /></Button>
                   </div>
                 </div>
-                <div className={photo ? "grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]" : "grid gap-3"}>
+                <div className={photo ? "grid gap-3 md:grid-cols-[7rem_minmax(0,1fr)]" : "grid gap-3"}>
                   {photo && <img src={photo} loading="lazy" width={320} height={200} alt={waypoint.visualDescription || `View at waypoint ${index + 1}`} className="aspect-video w-full rounded-md bg-muted object-cover" />}
                   <div className="grid gap-2">
                     <label className="grid gap-1 text-sm font-medium">Label
@@ -116,8 +120,9 @@ export function RouteEditor({ route, center, save }: {
           }]);
           setFeedback({});
         }}>Add text-only waypoint</Button>
+        </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="editor-save form-actions">
         <Button disabled={pending}>{pending ? "Saving…" : "Save route"}</Button>
         {feedback.error && <p role="alert" className="text-sm text-destructive">{feedback.error}</p>}
         {feedback.message && <p role="status" className="text-sm">{feedback.message}</p>}
