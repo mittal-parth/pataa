@@ -1,7 +1,7 @@
 /** Owner overview of one entrance, its recorded walks, and driver calls. */
 import Link from "next/link";
 import { BackLink } from "@/components/dashboard/navigation";
-import { ChevronRight, ClipboardList, ExternalLink, FlaskConical, Footprints, History, Pencil, Phone, Route as RouteIcon } from "lucide-react";
+import { ChevronRight, ClipboardList, ExternalLink, FlaskConical, Footprints, History, Mic, Pencil, Phone, Route as RouteIcon } from "lucide-react";
 import { CopyId, DriverCalls } from "@/components/dashboard/driver-calls";
 import { Drawer } from "@/components/dashboard/drawer";
 import { PlaceForm } from "@/components/dashboard/place-form";
@@ -36,7 +36,7 @@ export default async function PlacePage({ params }: { params: Promise<{ placeId:
         </Drawer>
       </header>
       <div className="place-commands">
-        {readyRoutes.length > 0 && <DriverCalls routes={readyRoutes} phoneAction={startCall.bind(null, placeId, "phone")} testAction={process.env.NODE_ENV === "development" ? startCall.bind(null, placeId, "dashboard_test") : undefined} />}
+        {readyRoutes.length > 0 && <DriverCalls placeId={placeId} placeName={place.name} routes={readyRoutes} phoneAction={startCall.bind(null, placeId, "phone")} testAction={process.env.NODE_ENV === "development" ? startCall.bind(null, placeId, "dashboard_test") : undefined} />}
         <Button asChild variant={readyRoutes.length ? "outline" : "default"}><Link href={`${base}/capture`}><Footprints />Record a walk</Link></Button>
       </div>
       <div className="detail-columns">
@@ -55,8 +55,8 @@ export default async function PlacePage({ params }: { params: Promise<{ placeId:
             <summary><History size={19} /><span>Call history</span><small>{calls.length}</small></summary>
             {calls.length ? <ul aria-label="Call history">
               {calls.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((call) => <li key={call.id} className="call-row">
-                <span className="call-icon">{call.mode === "dashboard_test" ? <FlaskConical size={17} /> : <Phone size={17} />}</span>
-                <div className="call-info"><strong>{call.mode === "dashboard_test" ? "Test call" : call.driverPhone || "Driver call"}</strong>
+                <span className="call-icon">{call.mode === "dashboard_test" ? <FlaskConical size={17} /> : call.mode === "browser" ? <Mic size={17} /> : <Phone size={17} />}</span>
+                <div className="call-info"><strong>{call.mode === "dashboard_test" ? "Test call" : call.mode === "browser" ? "Browser call" : call.driverPhone || "Driver call"}</strong>
                   <small><span className="capitalize">{call.status.replaceAll("_", " ")}</span> · <time dateTime={call.createdAt}>{new Date(call.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</time></small></div>
                 <CopyId value={call.id} label="Copy call ID" />
                 {call.sarvamInteractionId && <>

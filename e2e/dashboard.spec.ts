@@ -20,9 +20,85 @@ test("keeps dashboard pages and capture uploads behind sign-in", async ({ reques
   expect(place.headers().location).toContain("/sign-in");
   const upload = await request.post("/api/dashboard/capture", { data: {} });
   expect(upload.status()).toBe(401);
+  const browserCall = await request.post("/api/dashboard/browser-call", { data: {} });
+  expect(browserCall.status()).toBe(401);
 });
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader"] } });
+
+test("runs browser guidance with mic input, mute, and end controls", async ({ page, context }) => {
+  test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires a development account");
+  await page.goto("/");
+  await page.getByLabel("Email", { exact: true }).fill(process.env.BINDU_DEV_EMAIL!);
+  await page.getByLabel("Password", { exact: true }).fill(process.env.BINDU_DEV_PASS!);
+  await page.getByRole("button", { name: "Sign in with email" }).click();
+  await page.getByRole("button", { name: "Open sample place" }).click();
+  await expect(page.getByRole("heading", { name: "Diamond District" })).toBeVisible();
+  await context.grantPermissions(["microphone"]);
+
+  const callId = randomUUID();
+  const starts: unknown[] = [];
+  const audioFrames: string[] = [];
+  const results: unknown[] = [];
+  await page.routeWebSocket("wss://voice.example.test/**", (socket) => {
+    socket.onMessage((raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "client.action.interaction_start") {
+        starts.push(message.agent_variables);
+        socket.send(JSON.stringify({ type: "server.event.transcription", text: "internal test transcript" }));
+      }
+      if (message.type === "client.media.audio_chunk") {
+        if (!audioFrames.length) socket.send(JSON.stringify({
+          type: "server.media.audio_chunk", audio_base64: "AQACAA==", sample_rate: 16_000,
+        }));
+        audioFrames.push(message.audio_base64);
+      }
+    });
+  });
+  await page.route("**/api/dashboard/browser-call", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      const placeId = new URL(page.url()).pathname.split("/").at(-1);
+      expect(request.postDataJSON()).toMatchObject({ placeId, routeId: expect.any(String) });
+      return route.fulfill({ json: { callId, url: "wss://voice.example.test/voice", openingLanguage: "Hindi" } });
+    }
+    results.push(request.postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.getByRole("button", { name: "Guide a driver" }).click();
+  const launch = page.getByRole("button", { name: "Start browser call" });
+  await launch.click();
+  const call = page.getByRole("dialog", { name: "Diamond District" });
+  await expect(call.getByRole("status")).toHaveText("In call");
+  expect(starts).toEqual([{ call_id: callId }]);
+  await expect.poll(() => audioFrames.some((frame) => Buffer.from(frame, "base64").some((byte) => byte !== 0))).toBe(true);
+  await expect(call).not.toContainText("internal test transcript");
+
+  for (const width of [320, 375, 414, 768, 1440]) {
+    await page.setViewportSize({ width, height: 780 });
+    await expect(call.getByRole("button", { name: "End call" })).toBeInViewport();
+    expect(await call.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+
+  const mute = call.getByRole("button", { name: "Mute" });
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await expect(call.getByRole("status")).toHaveText("Microphone muted");
+  await expect.poll(() => Buffer.from(audioFrames.at(-1) ?? "", "base64").every((byte) => byte === 0)).toBe(true);
+  await call.getByRole("button", { name: "End call" }).click();
+  await expect(call).toHaveCount(0);
+  await expect(launch).toBeFocused();
+  await expect.poll(() => results).toEqual([{ callId, durationS: expect.any(Number) }]);
+
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("Permission denied", "NotAllowedError"); };
+  });
+  await launch.click();
+  await expect(call.getByRole("alert")).toHaveText("Allow microphone access to make a browser call.");
+  await expect(call.getByRole("button", { name: "Mute" })).toBeDisabled();
+  await call.getByRole("button", { name: "End call" }).click();
+});
 
 test("creates a Place, edits the sample Route, records a walk, and persists a test call", async ({ page, context }) => {
   test.setTimeout(90_000);
@@ -163,6 +239,7 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await expect(recordedCall.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", `https://example.test/calls/${interactionId}`);
     await page.getByRole("button", { name: "Guide a driver" }).click();
     const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: "By phone" }).check();
     await sheet.getByLabel("Driver phone number").fill("+12025550123");
     await sheet.getByRole("button", { name: "Start call" }).click();
     await expect(sheet.getByRole("alert")).toHaveText("Phone calling is unavailable. Check the Vobiz connection settings.");
