@@ -6,6 +6,11 @@ import type { SarvamLanguage } from "@/lib/types";
 
 const e164 = /^\+[1-9]\d{7,14}$/;
 const responseSchema = z.object({ attempt_id: z.string().min(1) });
+const rejectionSchema = z.object({
+  detail: z.union([z.string(), z.array(z.object({ msg: z.string() }))]).optional(),
+  message: z.string().optional(),
+  error: z.string().optional(),
+});
 const startingCalls = new Set<string>();
 const languageNames: Record<SarvamLanguage, string> = {
   "as-IN": "Assamese", "bn-IN": "Bengali", "en-IN": "English", "gu-IN": "Gujarati",
@@ -75,6 +80,16 @@ export async function placeCall(callId: string, driverPhone: string, store?: Sto
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
+      const rejection = rejectionSchema.safeParse(await response.json().catch(() => null));
+      const { detail, message, error } = rejection.data ?? {};
+      let reason = Array.isArray(detail) ? detail.map(({ msg }) => msg).join("; ") : detail ?? message ?? error;
+      if (reason) {
+        for (const value of [...Object.values(settings), driverPhone, webhook.searchParams.get("token")]) {
+          if (typeof value === "string" && value.length >= 4) reason = reason.replaceAll(value, "[redacted]");
+        }
+        reason = reason.replace(/https?:\/\/\S+|\+?\d(?:[\d ().-]*\d){7,}/gi, "[redacted]").slice(0, 400);
+      }
+      console.warn("Sarvam outbound rejected", { callId, status: response.status, reason });
       if ([400, 401, 403, 404, 422].includes(response.status)
         && (await store.getCall(callId))?.status === "dialing") {
         await store.saveCall({ ...dialing, status: "failed" });
