@@ -41,13 +41,13 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
             </form>
             {showDevSignIn && (
               <form action={signInWithPassword} className="mt-5 grid gap-4 border-t border-border pt-5">
-                <label className="grid gap-1.5 text-sm font-medium">
+                <label className="entry-field">
                   Email
-                  <input className="h-11 rounded-md border border-border px-3" name="email" type="email" autoComplete="username" required />
+                  <input name="email" type="email" autoComplete="username" required />
                 </label>
-                <label className="grid gap-1.5 text-sm font-medium">
+                <label className="entry-field">
                   Password
-                  <input className="h-11 rounded-md border border-border px-3" name="password" type="password" autoComplete="current-password" required />
+                  <input name="password" type="password" autoComplete="current-password" required />
                 </label>
                 <Button type="submit" variant="outline" className="h-11">Sign in with email</Button>
               </form>

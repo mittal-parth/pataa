@@ -90,7 +90,7 @@ textarea { resize: vertical; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-size: 1.55rem; letter-spacing: -.075em; font-weight: 680; }
 .brand img { border-radius: .65rem; }
 .account-menu { position: relative; }
-.account-menu summary, .map-back, .back-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-size: .875rem; font-weight: 550; }
+.account-menu summary { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-size: .875rem; font-weight: 550; }
 .account-menu summary { border: 1px solid var(--rule); border-radius: var(--radius-pill); padding: 0 .85rem; }
 .account-menu summary::-webkit-details-marker, .call-history summary::-webkit-details-marker { display: none; }
 .account-menu[open] summary svg:last-child { transform: rotate(180deg); }
@@ -98,9 +98,6 @@ textarea { resize: vertical; }
 .workspace { padding-block: clamp(1.5rem, 4vw, 3.8rem) 4rem; }
 .page-title { font-size: var(--text-display); line-height: 1.04; font-weight: 570; letter-spacing: -.066em; }
 .section-title { font-size: clamp(1.22rem, 2vw, 1.55rem); line-height: 1.2; font-weight: 600; letter-spacing: -.045em; }
-.page-header { margin-bottom: var(--space-lg); }
-.back-link { color: var(--quiet); margin-bottom: .7rem; }
-.back-link:hover { color: var(--ink); }
 .library-heading, .section-row, .detail-heading, .drawer-heading { display: flex; align-items: center; gap: .65rem; }
 .library-heading, .detail-heading, .drawer-heading { justify-content: space-between; }
 .library-heading { margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
@@ -154,7 +151,7 @@ textarea { resize: vertical; }
 .map-pin.movable { cursor: grab; }
 .map-pin.movable:active { cursor: grabbing; }
 .map-pin.destination { width: 34px; height: 34px; }
-.map-layers, .map-back { position: absolute; z-index: 2; display: flex; align-items: center; gap: .4rem; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 2px 9px #14291a22; }
+.map-layers { position: absolute; z-index: 2; display: flex; align-items: center; gap: .4rem; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 2px 9px #14291a22; }
 .map-layers { top: .45rem; left: .65rem; max-width: calc(100% - 4.5rem); background: transparent; box-shadow: none; }
 .map-layers::before { content: ""; position: absolute; inset: 6px 0; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 6px #14291a24; }
 .map-layers > svg { position: absolute; left: .6rem; width: 14px; z-index: 1; pointer-events: none; }
@@ -164,7 +161,6 @@ textarea { resize: vertical; }
 }
 .map-layers .select-control > svg { right: .5rem; width: 13px; }
 .overview-map .map-layers { top: 4rem; left: 1rem; }
-.map-back { top: 1rem; left: 1rem; padding: 0 .9rem; }
 .overview-map { position: relative; }
 .place-overview { border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--rule); }
 .overview-map .map-canvas, .overview-map .map-fallback { border-radius: var(--radius-card) var(--radius-card) 0 0; height: clamp(15rem, 34vh, 23rem); }
@@ -327,4 +323,72 @@ textarea { resize: vertical; }
   .walk-toolbar { margin-top: -.75rem; margin-bottom: .55rem; }
   .editor-layout { gap: 1.15rem; }
   .detail-columns { gap: 1.25rem; }
+}
+
+/* Shared navigation for nested pages, including the return control over the Place map. */
+.floating-back { flex: none; transition: background-color .15s, transform .15s; }
+.floating-back:hover { background: var(--leaf); }
+.floating-back:active { transform: scale(.96); }
+.overview-return { position: sticky; z-index: 5; top: 0; height: 0; pointer-events: none; }
+.overview-return .floating-back { position: absolute; top: .75rem; left: .85rem; pointer-events: auto; }
+
+/* Labels and values belong to one writing surface. Focus highlights the active field. */
+.entry-field, .waypoint-notebook {
+  --field-paper: color-mix(in srgb, var(--violet-card) 28%, var(--surface));
+  --field-focus: color-mix(in srgb, var(--forest) 70%, var(--rule));
+}
+label.entry-field, .waypoint-notebook {
+  border-radius: 1rem; background: var(--field-paper); color: var(--ink);
+}
+label.entry-field, .walk-editor label.entry-field {
+  display: grid; min-width: 0; align-content: start; gap: .12rem; padding: .65rem .95rem .45rem;
+  font-size: .76rem; font-weight: 560; color: var(--quiet); cursor: text;
+}
+label.entry-field:focus-within, .waypoint-notebook label:focus-within {
+  outline: 2px solid var(--field-focus); outline-offset: -2px;
+}
+label.entry-field > :is(input, textarea), label.entry-field .select-control select,
+.waypoint-notebook label > :is(input, textarea) {
+  width: 100%; min-width: 0; min-height: 2rem; height: auto; border: 0; border-radius: 0;
+  padding: .18rem 0; background: transparent; color: var(--ink); font-family: inherit; font-weight: 450; font-size: 1rem; line-height: 1.45;
+  box-shadow: none; outline: none;
+}
+label.entry-field .select-control select { padding-inline-end: 1.6rem; }
+label.entry-field .select-control > svg { right: .1rem; }
+label.entry-field > textarea, .waypoint-notebook textarea { resize: vertical; }
+.entry-field ::placeholder, .waypoint-notebook ::placeholder { color: var(--quiet); opacity: .76; }
+label.entry-field:has(:user-invalid), .waypoint-notebook label:has(:user-invalid) { outline: 2px solid var(--destructive); outline-offset: -2px; }
+.waypoint-notebook { overflow: hidden; }
+.walk-editor .waypoint-notebook label {
+  display: grid; gap: .2rem; min-width: 0; padding: .85rem 1rem; border-radius: .85rem;
+  font-size: .75rem; font-weight: 550; color: var(--quiet); cursor: text;
+}
+.waypoint-notebook label + label { position: relative; }
+.waypoint-notebook label + label::before { content: ""; position: absolute; inset: 0 1rem auto; border-top: 1px solid var(--rule); }
+.waypoint-notebook label > input { font-size: clamp(1.1rem, 2vw, 1.35rem); line-height: 1.25; font-weight: 570; letter-spacing: -.035em; }
+.coordinate-pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.coordinate-pair label.entry-field { background: var(--leaf); }
+.coordinate-pair input { font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .coordinate-pair { grid-template-columns: minmax(0,1fr); }
+  .coordinate-pair label.entry-field { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 44px; padding-block: .35rem; }
+  .coordinate-pair label.entry-field input { flex: 1; text-align: right; }
+  .stop-fields { padding-left: 2.35rem; }
+}
+
+/* The route trace sits under the same mark used in the dashboard header. */
+.page-loading { min-height: 56svh; display: grid; place-items: center; }
+.loading-signature { display: grid; justify-items: center; gap: .55rem; color: var(--ink); }
+.loading-signature img { border-radius: 26%; }
+.loading-signature span { font-size: 1.45rem; font-weight: 650; letter-spacing: -.07em; }
+.loading-signature i { overflow: hidden; width: 3.5rem; height: 4px; border-radius: 999px; background: var(--leaf); }
+.loading-signature i::after { display: block; content: ""; width: 50%; height: 100%; border-radius: inherit; background: var(--forest); animation: pataa-trace 1.3s ease-in-out infinite alternate; }
+@keyframes pataa-trace { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .loading-signature i::after { animation: none; } }
+
+.coordinate-pair input[type="number"] { appearance: textfield; }
+.coordinate-pair input::-webkit-inner-spin-button { appearance: none; }
+@media (max-width: 360px) {
+  .coordinate-pair label.entry-field { display: grid; gap: 0; justify-content: stretch; }
+  .coordinate-pair label.entry-field input { text-align: left; }
 }

@@ -8,10 +8,20 @@ export function Brand() {
   return <span className="brand"><img src="/pataa.svg" alt="" width="34" height="34" />Pataa</span>;
 }
 
-/** Returns to a known parent even when the page was opened from a bookmark. */
-export function PageHeader({ href, parent, children }: { href: string; parent: string; children: ReactNode }) {
-  return <header className="page-header">
-    <Link className="back-link" href={href}><ArrowLeft size={17} />{parent}</Link>
-    <h1 className="page-title">{children}</h1>
+/** Gives every nested screen the same return target when opened directly or from a list. */
+export function BackLink({ href, parent }: { href: string; parent: string }) {
+  return <Link className="floating-back" href={href} aria-label={`Back to ${parent}`} title={`Back to ${parent}`}>
+    <ArrowLeft size={19} aria-hidden="true" />
+  </Link>;
+}
+
+/** Keeps the screen title, parent and any primary action within reach while scrolling. */
+export function PageHeader({ href, parent, children, action, feedback }: {
+  href: string; parent: string; children: ReactNode; action?: ReactNode; feedback?: ReactNode;
+}) {
+  return <header className="walk-toolbar">
+    <BackLink href={href} parent={parent} />
+    <div className="walk-context"><small>{parent}</small><h1>{children}</h1></div>
+    {action}{feedback}
   </header>;
 }

@@ -46,11 +46,11 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await page.reload();
     await expect(page.getByRole("heading", { name: "Places", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Add a place" }).click();
-    await page.getByLabel("Place name").fill("Dashboard test place");
+    await page.getByLabel("Place name").fill("Dashboard test office");
     await page.getByLabel("Latitude").fill("12.9603");
     await page.getByLabel("Longitude").fill("77.6433");
     await page.getByRole("button", { name: "Save place" }).click();
-    await expect(page.getByRole("heading", { name: "Dashboard test place" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dashboard test office" })).toBeVisible();
     const placeUrl = page.url();
     await page.getByRole("button", { name: "Edit place" }).click();
     await page.getByLabel("Delivery notes").fill("Use Gate 2.");
@@ -61,7 +61,7 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     await expect(page.getByRole("dialog").getByLabel("Delivery notes")).toHaveValue("Use Gate 2.");
     await page.getByRole("button", { name: "Close" }).click();
 
-    await page.getByRole("link", { name: "Places", exact: true }).click();
+    await page.getByRole("link", { name: "Back to Places", exact: true }).click();
     await page.getByRole("button", { name: "Open sample place" }).click();
     await expect(page.getByRole("heading", { name: "Diamond District" })).toBeVisible();
     await page.getByRole("link", { name: /Airport Road sidewalk to Gate 2/ }).click();
@@ -188,8 +188,10 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     expect((await page.request.get(framePath)).headers()["content-type"]).toBe("image/jpeg");
     expect((await page.request.get(framePath.replace(/file=\d+/, "file=narration"))).headers()["content-type"]).toMatch(/^audio\//);
     await page.goto("/");
-    const savedCard = page.locator(".saved-card").filter({ hasText: "Dashboard test place" }).and(page.locator(`[href="${new URL(placeUrl).pathname}"]`));
-    await expect(savedCard.locator("img")).toHaveAttribute("src", framePath);
+    const savedCard = page.locator(".saved-card").filter({ hasText: "Dashboard test office" }).and(page.locator(`[href="${new URL(placeUrl).pathname}"]`));
+    await expect(savedCard.locator("img")).toHaveAttribute("src", /^\/place-covers\/(office|studio)\.webp$/);
+    await savedCard.scrollIntoViewIfNeeded();
+    await expect.poll(() => savedCard.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   } finally {
     const account = page.getByText("Account", { exact: true });
     if (await account.isVisible()) {

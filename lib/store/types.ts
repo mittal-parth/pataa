@@ -10,9 +10,6 @@ export type PlaceRow = {
   delivery_notes: Place["deliveryNotes"];
 };
 
-/** First available frame on a visible route for a saved-place card. */
-export type PlaceCoverRow = { id: string; routes: { waypoints: { photo_path: string }[] }[] };
-
 export type RouteRow = Omit<Route, "placeId"> & { place_id: Route["placeId"] };
 
 export type CaptureRow = Pick<Capture, "id" | "status" | "frames"> & {

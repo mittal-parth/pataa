@@ -10,7 +10,7 @@ import type { Place } from "@/lib/types";
 const languages = new Intl.DisplayNames(["en"], { type: "language" });
 
 /** Renders the searchable list and distinguishes an empty collection from an empty search. */
-export function PlaceLibrary({ places }: { places: (Pick<Place, "id" | "name" | "openingLanguage" | "pin"> & { cover?: string })[] }) {
+export function PlaceLibrary({ places }: { places: (Pick<Place, "id" | "name" | "openingLanguage" | "pin"> & { cover: string })[] }) {
   const [query, setQuery] = useState("");
   const matches = useMemo(() => places.filter(({ name }) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [places, query]);
   const pins = useMemo(() => matches.map((place, index) => ({
@@ -24,9 +24,7 @@ export function PlaceLibrary({ places }: { places: (Pick<Place, "id" | "name" | 
     </label>}
     {matches.length > 0 ? <ul className="saved-cards">
       {matches.map((place) => <li key={place.id}><Link href={`/places/${place.id}`} className="saved-card">
-        <img src={place.cover || "/neighborhood.webp"} alt="" loading="lazy" width={480} height={260}
-          style={{ objectPosition: `50% ${20 + parseInt(place.id.slice(0, 2), 16) % 61}%` }}
-          onError={(event) => { if (event.currentTarget.getAttribute("src") !== "/neighborhood.webp") event.currentTarget.src = "/neighborhood.webp"; }} />
+        <img src={place.cover} alt="" loading="lazy" width={640} height={330} />
         <span className="saved-caption"><span><strong>{place.name}</strong><small>{languages.of(place.openingLanguage.split("-")[0])} voice guidance</small></span>
           <ArrowUpRight size={17} /></span>
       </Link></li>)}

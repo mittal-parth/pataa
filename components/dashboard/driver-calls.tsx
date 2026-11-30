@@ -38,11 +38,11 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
     <Drawer title="Guide a driver" description="Choose a route and enter the driver’s number. This saves a test call record without dialing."
         trigger={<Button><Phone />Guide a driver</Button>}>
       <form className="grid gap-4" action={submitPhone}>
-        <label className="grid gap-1 text-sm font-medium">Route
+        <label className="entry-field">Route
           <Select name="routeId">{routeOptions}</Select>
         </label>
-        <label className="grid gap-1 text-sm font-medium">Driver phone number
-          <input name="driverPhone" type="tel" autoComplete="tel" placeholder="+91" maxLength={25} required className="w-full rounded-md border bg-background px-3 py-2" value={driverPhone} onChange={(event) => setDriverPhone(event.target.value)} />
+        <label className="entry-field">Driver phone number
+          <input name="driverPhone" type="tel" autoComplete="tel" placeholder="+91" maxLength={25} required value={driverPhone} onChange={(event) => setDriverPhone(event.target.value)} />
         </label>
         <Button className="w-full" disabled={calling}>{calling ? "Saving…" : "Start call"}</Button>
         {phoneState.error && <p role="alert" className="text-sm text-destructive">{phoneState.error}</p>}
@@ -53,7 +53,7 @@ export function DriverCalls({ routes, phoneAction, testAction }: {
           <summary>Development tools</summary>
           <form action={submitTest} className="grid max-w-full gap-2">
             {routes.length === 1 ? <input type="hidden" name="routeId" value={routes[0].id} /> : (
-              <label className="grid gap-1 text-sm font-medium">Test route
+              <label className="entry-field">Test route
                 <Select name="routeId">{routeOptions}</Select>
               </label>
             )}

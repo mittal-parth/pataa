@@ -1,9 +1,9 @@
 "use client";
 
 /** A map and an ordered walk-through for editing saved directions. */
-import Link from "next/link";
+import { PageHeader } from "./navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, MapPin, Pencil, Plus, Route as RouteIcon, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, MapPin, Pencil, Plus, Route as RouteIcon, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { waypointPhotoUrl } from "@/lib/capture-media";
@@ -62,13 +62,12 @@ export function RouteEditor({ route, place, save }: {
       }
     });
   }}>
-    <header className="walk-toolbar">
-      <Link href={`/places/${place.id}`} aria-label={`Back to ${place.name}`} title={`Back to ${place.name}`} className="floating-back"><ArrowLeft size={19} /></Link>
-      <div className="walk-context"><small>{place.name}</small><h1>Edit route</h1></div>
-      <Button disabled={pending}><Check />{pending ? "Saving…" : "Save route"}</Button>
-      {feedback.error && <p role="alert" className="text-sm text-destructive">{feedback.error}</p>}
-      {feedback.message && <p role="status" className="text-sm">{feedback.message}</p>}
-    </header>
+    <PageHeader href={`/places/${place.id}`} parent={place.name}
+      action={<Button disabled={pending}><Check />{pending ? "Saving…" : "Save route"}</Button>}
+      feedback={<>
+        {feedback.error && <p role="alert" className="text-sm text-destructive">{feedback.error}</p>}
+        {feedback.message && <p role="status" className="text-sm">{feedback.message}</p>}
+      </>}>Edit route</PageHeader>
     <fieldset className="editor-layout" disabled={pending}>
       <div className="walk-atlas">
         <RouteMap center={place.pin} pins={pins} onMove={pending ? undefined : movePin} line />
@@ -78,8 +77,8 @@ export function RouteEditor({ route, place, save }: {
           {pins.length > 0 && <p>Drag a pin to move it, or use its arrow keys.</p>}
           <details className="route-settings">
             <summary><Pencil size={15} />Route settings<ChevronDown size={15} /></summary>
-            <div className="grid gap-3"><label>Route name<input required maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setFeedback({}); }} /></label>
-              <label>Route status<Select value={status} onChange={(e) => { setStatus(e.target.value as Route["status"]); setFeedback({}); }}>
+            <div className="grid gap-3"><label className="entry-field">Route name<input required maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setFeedback({}); }} /></label>
+              <label className="entry-field">Route status<Select value={status} onChange={(e) => { setStatus(e.target.value as Route["status"]); setFeedback({}); }}>
                 <option value="draft">Draft</option><option value="ready">Ready</option>
               </Select></label></div>
           </details>
@@ -108,12 +107,14 @@ export function RouteEditor({ route, place, save }: {
             </button>
             {open && <div className="stop-fields">
               {photo && <img className="stop-photo" src={photo} alt={stop.visualDescription || `View at waypoint ${i + 1}`} />}
-              <label>Label<input data-waypoint-label value={stop.label} maxLength={120} onChange={(e) => update(stop.id, { label: e.target.value })} /></label>
-              <label>Instruction<textarea value={stop.instruction} rows={2} maxLength={2000} onChange={(e) => update(stop.id, { instruction: e.target.value })} /></label>
+              <div className="waypoint-notebook">
+                <label>Label<input data-waypoint-label placeholder="Name this waypoint" value={stop.label} maxLength={120} onChange={(e) => update(stop.id, { label: e.target.value })} /></label>
+                <label><span id={`instruction-label-${stop.id}`}>Instruction</span><textarea aria-labelledby={`instruction-label-${stop.id}`} placeholder="What should the driver do here?" value={stop.instruction} rows={2} maxLength={2000} onChange={(e) => update(stop.id, { instruction: e.target.value })} /></label>
+              </div>
               {stop.coords && <details className="pin-details"><summary><MapPin size={15} />Coordinates<ChevronDown size={14} /></summary>
                 <div className="coordinate-pair">{(["lat", "lng"] as const).map((axis) => {
                   const limit = axis === "lat" ? 90 : 180;
-                  return <label key={axis}>{axis === "lat" ? "Latitude" : "Longitude"}<input type="number" step="any" min={-limit} max={limit} required value={stop.coords![axis]}
+                  return <label className="entry-field" key={axis}>{axis === "lat" ? "Latitude" : "Longitude"}<input type="number" step="any" min={-limit} max={limit} required value={stop.coords![axis]}
                     onChange={(e) => { if (e.target.value !== "") update(stop.id, { coords: { ...stop.coords!, [axis]: e.target.valueAsNumber } }); }} /></label>;
                 })}</div></details>}
               <div className="stop-actions">

@@ -1,6 +1,7 @@
 /** Owner overview of one entrance, its recorded walks, and driver calls. */
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, ClipboardList, ExternalLink, FlaskConical, Footprints, History, Pencil, Phone, Route as RouteIcon } from "lucide-react";
+import { BackLink } from "@/components/dashboard/navigation";
+import { ChevronRight, ClipboardList, ExternalLink, FlaskConical, Footprints, History, Pencil, Phone, Route as RouteIcon } from "lucide-react";
 import { CopyId, DriverCalls } from "@/components/dashboard/driver-calls";
 import { Drawer } from "@/components/dashboard/drawer";
 import { PlaceForm } from "@/components/dashboard/place-form";
@@ -20,9 +21,9 @@ export default async function PlacePage({ params }: { params: Promise<{ placeId:
   const base = `/places/${placeId}`;
   const sarvamLogUrl = process.env.SARVAM_CALL_LOG_URL_TEMPLATE;
   return <article className="place-overview">
+    <nav aria-label="Parent page" className="overview-return"><BackLink href="/" parent="Places" /></nav>
     <div className="overview-map">
       <RouteMap center={place.pin} pins={[{ id: place.id, label: place.name, number: 1, coords: place.pin }]} />
-      <Link className="map-back" href="/"><ArrowLeft size={18} />Places</Link>
     </div>
     <div className="place-sheet">
       <header className="detail-heading">

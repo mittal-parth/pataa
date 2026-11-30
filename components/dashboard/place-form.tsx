@@ -8,7 +8,6 @@ import { sarvamLanguages, type DashboardFormState, type LatLng, type Place } fro
 
 const defaultCenter = { lat: 12.9716, lng: 77.5946 };
 const languages = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
-const field = "w-full rounded-md border bg-background px-3 py-2 text-base";
 
 /** Edits place details and lets the Owner set the pin on the map or with coordinates. */
 export function PlaceForm({ place, action }: {
@@ -35,28 +34,28 @@ export function PlaceForm({ place, action }: {
 
   return (
     <form action={submit} className="place-form">
-      <label className="grid gap-1 text-sm font-medium">
-        Place name<input className={field} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
+      <label className="entry-field">
+        Place name<input placeholder="e.g. Home or office" name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
       </label>
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="entry-field">
         Opening language
         <Select name="openingLanguage" value={language} onChange={(event) => setLanguage(event.target.value as Place["openingLanguage"])}>
           {sarvamLanguages.map((code) => <option value={code} key={code}>{languages.of(code.split("-")[0])}</option>)}
         </Select>
       </label>
-      <label className="grid gap-1 text-sm font-medium">
-        Delivery notes<textarea className={field} name="deliveryNotes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} rows={3} />
+      <label className="entry-field">
+        Delivery notes<textarea placeholder="Gate, floor, or another detail for the driver" name="deliveryNotes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} rows={3} />
       </label>
       <fieldset className="pin-field grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">Place pin</legend>
         <RouteMap center={place?.pin ?? defaultCenter} pins={pins} onMove={movePin} onPick={setPin} />
         <p className="text-sm text-muted-foreground">Tap the map, drag the pin, or enter coordinates.</p>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-1 text-sm font-medium">
-            Latitude<input className={field} type="number" inputMode="decimal" step="any" min={-90} max={90} name="lat" value={lat} onChange={(event) => setLat(event.target.value)} required />
+        <div className="coordinate-pair">
+          <label className="entry-field">
+            Latitude<input type="number" inputMode="decimal" step="any" min={-90} max={90} name="lat" value={lat} onChange={(event) => setLat(event.target.value)} required />
           </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Longitude<input className={field} type="number" inputMode="decimal" step="any" min={-180} max={180} name="lng" value={lng} onChange={(event) => setLng(event.target.value)} required />
+          <label className="entry-field">
+            Longitude<input type="number" inputMode="decimal" step="any" min={-180} max={180} name="lng" value={lng} onChange={(event) => setLng(event.target.value)} required />
           </label>
         </div>
       </fieldset>
