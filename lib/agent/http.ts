@@ -18,15 +18,11 @@ const locateRequest = callRequest.extend({
 const waypointPosition = z.int().nonnegative();
 // Sarvam's dashboard sends numeric test inputs as strings.
 const wirePosition = z.union([waypointPosition, z.string().regex(/^\d+$/).transform(Number).pipe(waypointPosition)]);
-const wireConfirmation = z.union([
-  z.boolean(),
-  z.enum(["true", "false"]).transform((value) => value === "true"),
-]);
 const directionsRequest = callRequest.extend({
   location_state: locationState,
   from_position: wirePosition.optional(),
   direction_position: z.union([z.literal("start"), wirePosition]).optional(),
-  progress_confirmed: wireConfirmation.optional(),
+  progress_confirmed: z.boolean().optional(),
 });
 const completion = z.object({
   interaction_id: z.string().min(1).nullable(),
@@ -87,7 +83,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
 
   const { route } = context;
   let input: unknown = parsedCall.data;
-  let output: AgentResponses[typeof tool] | { error: string };
+  let output: AgentResponses[typeof tool] | { error: string; invalid_fields?: string[] };
   let status = 200;
 
   switch (tool) {
@@ -131,7 +127,10 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
     case "get_directions": {
       const parsed = directionsRequest.safeParse(body);
       if (!parsed.success) {
-        output = { error: "Invalid from_position" };
+        // Keep the original JSON values so transport changes are visible in the tool log.
+        input = body;
+        const fields = parsed.error.issues.flatMap(({ path }) => typeof path[0] === "string" ? [path[0]] : []);
+        output = { error: "Invalid directions request", invalid_fields: [...new Set(fields)] };
         status = 400;
         break;
       }
@@ -159,6 +158,7 @@ export async function handleAgentTool(tool: ToolCallLog["tool"], request: Reques
       const directions = current && !confirmed ? current
         : nextPosition == null ? undefined : getDirections(route.waypoints, nextPosition);
       if (firstPosition === undefined && !current) {
+        input = body;
         output = { error: "A starting Waypoint is required" };
         status = 400;
         break;

@@ -86,8 +86,26 @@ test("accepts a numeric Waypoint string from Sarvam without coercing other value
   }
 });
 
+test.each(["false", "False", "true", 0, null])("rejects and logs a non-boolean progress confirmation (%j)", async (confirmation) => {
+  const body = {
+    call_id: demoCallId,
+    location_state: "confirmed",
+    from_position: "0",
+    direction_position: "start",
+    progress_confirmed: confirmation,
+  };
+  const response = await handleAgentTool("get_directions", request(body), store);
+  const error = { error: "Invalid directions request", invalid_fields: ["progress_confirmed"] };
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual(error);
+  const log = (await store.listToolCalls(demoCallId)).at(-1);
+  expect(log?.input).toEqual(body);
+  expect(log?.output).toEqual(error);
+});
+
 test("issues one direction and waits for progress confirmation before advancing", async () => {
-  const ask = (from: number | undefined, last: string, confirmed: boolean | string) => handleAgentTool("get_directions", request({
+  const ask = (from: number | undefined, last: string, confirmed: boolean) => handleAgentTool("get_directions", request({
     call_id: demoCallId,
     location_state: "confirmed",
     from_position: from,
@@ -105,13 +123,13 @@ test("issues one direction and waits for progress confirmation before advancing"
   });
   expect(JSON.stringify(gate)).not.toContain(route.waypoints[4].instruction);
 
-  const premature = await ask(4, gate.direction_position, "false");
+  const premature = await ask(4, gate.direction_position, false);
   expect(await premature.json()).toEqual(gate);
 
   const repeated = await ask(undefined, gate.direction_position, false);
   expect(await repeated.json()).toEqual(gate);
 
-  const next = await ask(5, gate.direction_position, "true");
+  const next = await ask(5, gate.direction_position, true);
   expect(await next.json()).toMatchObject({
     spoken: route.waypoints[4].instruction,
     steps: [{ position: 4 }],
