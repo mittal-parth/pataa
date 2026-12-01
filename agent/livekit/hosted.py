@@ -81,10 +81,14 @@ async def serve(config):
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
     headers = {"Authorization": f'Bearer {config["PATAA_BRIDGE_SECRET"]}'}
-    if config.get("PATAA_VERCEL_PROTECTION_BYPASS"):
-        headers["x-vercel-protection-bypass"] = config["PATAA_VERCEL_PROTECTION_BYPASS"]
 
     async with ClientSession(timeout=ClientTimeout(total=8), headers=headers) as web:
+        share = config.get("PATAA_VERCEL_PREVIEW_SHARE")
+        if share:
+            async with web.get(f"{origin.scheme}://{origin.netloc}/", params={"_vercel_share": share},
+                               allow_redirects=False) as response:
+                if "_vercel_jwt" not in response.cookies:
+                    raise RuntimeError("Vercel did not grant access to the protected preview.")
         log.info("Pataa outbound worker listening for call jobs")
         while not stop.is_set():
             try:
