@@ -39,7 +39,7 @@ async function findLandmark(name: string, points: LatLng[]) {
   }).toString();
   try {
     const response = await fetch(url, {
-      headers: { "User-Agent": "Pataa/0.1 (https://pataa-two.vercel.app)" },
+      headers: { "User-Agent": "Pataa/0.1 (https://heypataa.vercel.app)" },
       signal: AbortSignal.timeout(1500),
     });
     if (!response.ok) return [];

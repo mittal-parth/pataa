@@ -115,6 +115,10 @@ export async function startCall(placeId: string, mode: GuidanceCall["mode"], _st
 
   const phone = phoneInput.safeParse(form.get("driverPhone"));
   if (mode === "phone" && !phone.success) return { error: "Enter a phone number with its country code." };
+  const useBridge = process.env.NODE_ENV === "development" && process.env.PATAA_PHONE_TRANSPORT === "livekit";
+  if (mode === "phone" && useBridge && phone.data !== process.env.CIRCUIT_TEST_PHONE) {
+    return { error: "Enter the phone number configured for the LiveKit test." };
+  }
   const call: GuidanceCall = {
     id: randomUUID(), placeId, routeId: route.id, mode, status: "created", createdAt: new Date().toISOString(),
     driverPhone: mode === "phone" && phone.success ? phone.data : undefined,
@@ -133,9 +137,9 @@ export async function startCall(placeId: string, mode: GuidanceCall["mode"], _st
     const current = await store.getCall(call.id);
     if (current?.status === "created") {
       await store.saveCall({ ...current, status: "failed" });
-      return { error: "Phone calling is unavailable. Check the Vobiz connection settings." };
+      return { error: "Phone calling is unavailable. Check the outbound calling settings." };
     }
-    if (current?.status === "dialing") {
+    if (current?.status === "dialing" || current?.status === "in_progress") {
       return { error: "Call status is pending. Check Call history before trying again." };
     }
     if (current?.status === "completed") return { message: "Call completed." };

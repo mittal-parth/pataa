@@ -135,6 +135,17 @@ export class SupabaseStore implements Store {
     }));
   }
 
+  /** Applies a worker transition only while the phone call is in its expected state. */
+  async transitionPhoneCall(
+    id: string,
+    expected: GuidanceCall["status"],
+    patch: Pick<CallRow, "status"> & Partial<Pick<CallRow, "sarvam_interaction_id" | "duration_s">>,
+  ) {
+    const row = storeResult(await this.client.from("guidance_calls").update(patch)
+      .eq("id", id).eq("mode", "phone").eq("status", expected).select("id").maybeSingle());
+    return Boolean(row);
+  }
+
   /** Appends an authenticated agent tool request and its outcome. */
   async logToolCall(log: ToolCallLog) {
     storeResult(await this.client.from("tool_call_logs").insert({
