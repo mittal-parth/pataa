@@ -48,8 +48,11 @@ export function PlaceForm({ place, action }: {
       </label>
       <fieldset className="pin-field grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">Place pin</legend>
-        <RouteMap center={place?.pin ?? defaultCenter} pins={pins} onMove={movePin} onPick={setPin} />
-        <p className="text-sm text-muted-foreground">Tap the map, drag the pin, or enter coordinates.</p>
+        <RouteMap center={place?.pin ?? defaultCenter} pins={pins} onMove={movePin} onPick={setPin}
+          onLocate={place ? undefined : setPin} />
+        <p className="text-sm text-muted-foreground">{place
+          ? "Tap the map, drag the pin, or enter coordinates."
+          : "Use Find my location, tap the map, or enter coordinates."}</p>
         <div className="coordinate-pair">
           <label className="entry-field">
             Latitude<input type="number" inputMode="decimal" step="any" min={-90} max={90} name="lat" value={lat} onChange={(event) => setLat(event.target.value)} required />

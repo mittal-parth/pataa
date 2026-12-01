@@ -2,7 +2,7 @@
 
 import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState } from "react";
-import { LngLatBounds, Map as MapLibre, Marker, NavigationControl, type GeoJSONSource } from "maplibre-gl";
+import { GeolocateControl, LngLatBounds, Map as MapLibre, Marker, NavigationControl, type GeoJSONSource } from "maplibre-gl";
 import type { LatLng, MapPin } from "@/lib/types";
 import { Layers } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -12,17 +12,19 @@ const satelliteTiles = process.env.NEXT_PUBLIC_SATELLITE_TILES;
 const satelliteAttribution = process.env.NEXT_PUBLIC_SATELLITE_ATTRIBUTION;
 
 /** Shows Place and Waypoint pins on a shared MapLibre map. */
-export function RouteMap({ center, pins, onMove, onPick, line = false }: {
+export function RouteMap({ center, pins, onMove, onPick, onLocate, line = false }: {
   center: LatLng;
   pins: MapPin[];
   onMove?: (id: string, coords: LatLng) => void;
   onPick?: (coords: LatLng) => void;
+  onLocate?: (coords: LatLng) => void;
   line?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const initial = useRef({ center, pins });
   const [map, setMap] = useState<MapLibre>();
   const [unavailable, setUnavailable] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
   const [layer, setLayer] = useState("soft");
 
   useEffect(() => {
@@ -133,6 +135,26 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
   }, [map, onPick]);
 
   useEffect(() => {
+    if (!map || !onLocate) return;
+    const control = new GeolocateControl({
+      positionOptions: { enableHighAccuracy: true, timeout: 10_000 },
+      fitBoundsOptions: { maxZoom: 18 },
+      showUserLocation: false,
+    });
+    control.on("geolocate", ({ coords }: GeolocationPosition) => {
+      onLocate({ lat: coords.latitude, lng: coords.longitude });
+      setLocationMessage("Pin set to your location. Drag it to adjust.");
+    });
+    control.on("error", ({ code }: GeolocationPositionError) => {
+      setLocationMessage(code === 1
+        ? "Location access was denied. Allow it in your browser settings or place the pin manually."
+        : "Couldn’t find your location. Try again or place the pin manually.");
+    });
+    map.addControl(control, "top-right");
+    return () => { if (map.hasControl(control)) map.removeControl(control); };
+  }, [map, onLocate]);
+
+  useEffect(() => {
     if (!map) return;
     map.setPaintProperty("street", "raster-saturation", layer === "soft" ? -0.45 : 0);
     map.setPaintProperty("street", "raster-contrast", layer === "soft" ? -0.08 : 0);
@@ -149,5 +171,6 @@ export function RouteMap({ center, pins, onMove, onPick, line = false }: {
       <option value="soft">Soft streets</option><option value="street">Standard streets</option>
       {satelliteTiles && satelliteAttribution && <option value="satellite">Satellite</option>}
     </Select></label>}
+    {locationMessage && <p role="status" className="mt-2 text-sm text-muted-foreground">{locationMessage}</p>}
   </div>;
 }
