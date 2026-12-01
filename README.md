@@ -13,7 +13,7 @@ Pataa guides delivery drivers from a landmark to your door.
 
 1. **Add a Place.** Set the destination pin, opening language, and delivery notes.
 2. **Record a walk.** Start somewhere easy to find, like a main-road turn. Walk to your door and say what the Driver should look for. The app captures photos, location, and narration.
-3. **Review the Route.** Pataa drafts Waypoints from the walk. Check the order and instructions, then mark the Route **Ready**.
+3. **Review the Route.** Pataa labels landmarks in the photos and matches spoken directions to them by time. Check the order and instructions, fill any gaps, then mark the Route **Ready**. If drafting is unavailable, the photos are saved in an editable draft.
 4. **Guide a Driver.** Tap **Guide a driver** and enter their phone number with the country code. Pataa queues the call, and a worker on AWS dials through LiveKit and Vobiz. The worker connects the Sarvam AI voice agent when the Driver picks up.
 5. **Give one direction at a time.** The Driver describes what they see. Pataa matches it to a Waypoint. The multilingual agent gives the next direction in the Driver's language. The call status appears in the Place's history.
 
@@ -53,6 +53,8 @@ Pataa guides delivery drivers from a landmark to your door.
 3. Create a Supabase project and apply the SQL files in [`supabase/migrations/`](supabase/migrations) in filename order. Create an email/password user in **Authentication → Users**.
 4. In `.env.local`, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`. Set `BINDU_DEV_EMAIL` and `BINDU_DEV_PASS` to the user's credentials.
 5. Run `pnpm dev`. Open [localhost:3000](http://localhost:3000), sign in with **Sign in with email**, and choose **Open sample place** to try the Route editor.
+
+Set `SARVAM_MODEL_API_KEY` to enable automatic drafting for new recordings. Pataa sends the narration and selected photos to Sarvam for transcription and landmark recognition.
 
 ### Set up voice calls
 

@@ -24,7 +24,7 @@ Run `pnpm eval:locate` with the Sarvam Model API credential. The initial GLM-5.3
 
 The locating eval uses the fixture's mapped OpenStreetMap landmarks. Set `NOMINATIM_BASE_URL` for live queries through a Nominatim service configured for this application.
 
-The drafting unit test reads the sample Capture with mocked Sarvam responses. The real-media `pnpm eval:draft` requires approval to send the four sample Mapillary frames and synthetic fixture narration to Sarvam. The sample audio fits the synchronous speech endpoint. Longer narration needs Sarvam's batch path before using this pipeline for unrestricted captures.
+The drafting tests cover the sample Capture and the longer-narration batch flow with mocked Sarvam responses. The real-media `pnpm eval:draft` requires approval to send the four sample Mapillary frames and synthetic fixture narration to Sarvam. The sample audio fits the synchronous speech endpoint.
 
 ## Fast guidance checks
 
