@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, Footprints, Plus, Route } from "lucide-react";
 import { PlaceLibrary } from "@/components/dashboard/place-library";
 import { Button } from "@/components/ui/button";
@@ -9,17 +10,19 @@ import { getDashboardStore } from "@/lib/store/server";
 import { addSamplePlace } from "./actions";
 
 /** Opens the Owner's saved Places and an editable example of a landmark walk. */
-export default async function Home() {
-  const ownerId = await requireOwner();
-  const store = await getDashboardStore();
-  const places = await store.listPlaces(ownerId);
+export default function Home() {
   const [sample] = walkFixture.routes;
   return <>
     <header className="library-heading"><h1 className="page-title">Places</h1>
       <Button asChild><Link href="/places/new"><Plus />Add a place</Link></Button>
     </header>
     <div className="library-grid">
-      <PlaceLibrary places={places.map((place) => ({ id: place.id, name: place.name, openingLanguage: place.openingLanguage, pin: place.pin, cover: placeCover(place) }))} />
+      <Suspense fallback={<section aria-labelledby="saved-places" aria-busy="true">
+        <div className="section-row"><h2 id="saved-places" className="section-title">Saved places</h2></div>
+        <p className="muted-line" role="status">Loading saved places…</p>
+      </section>}>
+        <SavedPlaces />
+      </Suspense>
       <aside className="sample-card">
         <img src="/neighborhood.webp" alt="" width={1024} height={683} className="sample-art" />
         <div className="sample-body">
@@ -32,4 +35,14 @@ export default async function Home() {
       </aside>
     </div>
   </>;
+}
+
+/** Waits for the Owner's saved Places without holding up the rest of the library. */
+async function SavedPlaces() {
+  const ownerId = await requireOwner();
+  const store = await getDashboardStore();
+  const places = await store.listPlaces(ownerId);
+  return <PlaceLibrary places={places.map((place) => ({
+    id: place.id, name: place.name, openingLanguage: place.openingLanguage, pin: place.pin, cover: placeCover(place),
+  }))} />;
 }

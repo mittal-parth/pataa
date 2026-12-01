@@ -1,15 +1,15 @@
 "use client";
 
 import { Select } from "@/components/ui/select";
-import { useActionState, useState } from "react";
-import { Check, Clipboard, ClipboardList, Phone } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
+import { Check, Clipboard, ClipboardList, ExternalLink, FlaskConical, History, Mic, Phone } from "lucide-react";
 import { Drawer } from "./drawer";
 import { BrowserCall } from "./browser-call";
 import { Button } from "@/components/ui/button";
-import type { DashboardFormState, Route } from "@/lib/types";
+import type { DashboardFormState, GuidanceCall, Route } from "@/lib/types";
 
 /** Copies a diagnostic identifier on demand and announces the outcome. */
-export function CopyId({ value, label, interaction = false }: { value: string; label: string; interaction?: boolean }) {
+function CopyId({ value, label, interaction = false }: { value: string; label: string; interaction?: boolean }) {
   const [result, setResult] = useState("");
   const Icon = result === "Copied" ? Check : interaction ? ClipboardList : Clipboard;
   return <span className="copy-id"><button type="button" className="call-tool" aria-label={label} title={label}
@@ -84,4 +84,81 @@ export function DriverCalls({ placeId, placeName, routes, phoneAction, testActio
       )}
     </Drawer>
   );
+}
+
+/** Keeps the Place's call history current while open and when the app returns to the foreground. */
+export function CallHistory({ placeId, initialCalls, sarvamLogUrl }: {
+  placeId: string;
+  initialCalls: GuidanceCall[];
+  sarvamLogUrl?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [updated, setUpdated] = useState<{ base: GuidanceCall[]; calls: GuidanceCall[] }>();
+  const calls = updated?.base === initialCalls ? updated.calls : initialCalls;
+
+  useEffect(() => {
+    let request: AbortController | undefined;
+    let timer: number | undefined;
+
+    function pause() {
+      window.clearTimeout(timer);
+      request?.abort();
+      request = undefined;
+    }
+
+    async function refresh() {
+      if (document.hidden || request) return;
+      window.clearTimeout(timer);
+      const current = new AbortController();
+      request = current;
+      try {
+        const response = await fetch(`/api/dashboard/places/${encodeURIComponent(placeId)}/calls`, { signal: current.signal });
+        if (!response.ok) return;
+        const calls: GuidanceCall[] = await response.json();
+        if (!current.signal.aborted) setUpdated({ base: initialCalls, calls });
+      } catch {
+        // Keep the last available history during an interrupted connection.
+      } finally {
+        if (request === current) {
+          request = undefined;
+          if (expanded && !document.hidden) timer = window.setTimeout(refresh, 5_000);
+        }
+      }
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden) pause();
+      else void refresh();
+    }
+
+    if (expanded) void refresh();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      pause();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [placeId, expanded, initialCalls]);
+
+  return <section aria-label="Driver activity">
+    <details className="call-history activity-log" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary><History size={19} /><span>Call history</span><small>{calls.length}</small></summary>
+      {calls.length ? <ul aria-label="Call history">
+        {calls.map((call) => <li key={call.id} className="call-row">
+          <span className="call-icon">{call.mode === "dashboard_test" ? <FlaskConical size={17} /> : call.mode === "browser" ? <Mic size={17} /> : <Phone size={17} />}</span>
+          <div className="call-info"><strong>{call.mode === "dashboard_test" ? "Test call" : call.mode === "browser" ? "Browser call" : call.driverPhone || "Driver call"}</strong>
+            <small><span aria-live="polite" className="capitalize">{call.status.replaceAll("_", " ")}</span> · <time dateTime={call.createdAt}>{new Date(call.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</time></small></div>
+          <div className="call-tools">
+            <CopyId value={call.id} label="Copy call ID" />
+            {call.sarvamInteractionId && <>
+              <CopyId value={call.sarvamInteractionId} label="Copy interaction ID" interaction />
+              <a className="call-tool" aria-label={sarvamLogUrl ? "Open Sarvam call log" : "Open Sarvam dashboard"} title="View in Sarvam"
+                href={sarvamLogUrl?.replace("{interaction_id}", encodeURIComponent(call.sarvamInteractionId)) || "https://apps.sarvam.ai/"} target="_blank" rel="noreferrer"><ExternalLink size={16} /></a>
+            </>}
+          </div>
+        </li>)}
+      </ul> : <p className="empty-calls"><ClipboardList size={16} />No calls yet.</p>}
+    </details>
+  </section>;
 }

@@ -3,9 +3,14 @@
 /** Searchable collection of the Owner's saved delivery destinations. */
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowUpRight, MapPinned, Search } from "lucide-react";
-import { RouteMap } from "./route-map";
 import type { Place } from "@/lib/types";
+
+const RouteMap = dynamic(() => import("./route-map").then((module) => module.RouteMap), {
+  ssr: false,
+  loading: () => <div className="map-canvas" aria-hidden="true" />,
+});
 
 const languages = new Intl.DisplayNames(["en"], { type: "language" });
 
