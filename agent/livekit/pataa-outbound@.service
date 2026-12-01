@@ -1,14 +1,14 @@
 [Unit]
-Description=Pataa outbound calling worker
+Description=Pataa outbound calling worker (%i)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=pataa-outbound
-Group=pataa-outbound
+User=pataa-outbound-%i
+Group=pataa-outbound-%i
 WorkingDirectory=/opt/pataa-outbound
-EnvironmentFile=/etc/pataa-outbound.env
+EnvironmentFile=/etc/pataa-outbound-%i.env
 ExecStart=/opt/pataa-outbound/.venv/bin/python -u -B /opt/pataa-outbound/hosted.py
 Restart=on-failure
 RestartSec=5
