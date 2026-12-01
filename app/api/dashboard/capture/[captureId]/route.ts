@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { draftCapture } from "@/lib/agent-stubs";
+import { draftWaypoints } from "@/lib/agent/draft";
 import { getOwnerId } from "@/lib/auth";
 import { captureLimits } from "@/lib/capture-limits";
 import { isFrameKey } from "@/lib/capture-media";
@@ -10,6 +11,9 @@ import {
 } from "@/lib/capture-upload";
 import { coordinates } from "@/lib/dashboard";
 import { getDashboardStore } from "@/lib/store/server";
+import type { Waypoint } from "@/lib/types";
+
+export const maxDuration = 300;
 
 const frameMetadata = z.object({
   tMs: z.number().min(0).max(captureLimits.durationMs + 5_000),
@@ -59,7 +63,7 @@ export async function PUT(request: Request, context: { params: Promise<{ capture
   return new Response(null, { status: 204 });
 }
 
-/** Completes the uploaded Capture and opens its editable placeholder draft. */
+/** Drafts Waypoints from the Owner's uploaded media and opens the Route editor. */
 export async function PATCH(_request: Request, context: { params: Promise<{ captureId: string }> }) {
   const access = await getUpload(context);
   if (access instanceof Response) return access;
@@ -70,8 +74,19 @@ export async function PATCH(_request: Request, context: { params: Promise<{ capt
   if (capture.status !== "uploading") return Response.json({ error: "This walk is currently drafting." }, { status: 409 });
   if (!capture.frames.length || !capture.narrationPath) return Response.json({ error: "Record at least one frame and an audio track." }, { status: 400 });
 
+  let waypoints: Waypoint[];
   try {
-    if (!(await finishCapture(store, capture, draftCapture(capture, placeId).waypoints))) {
+    waypoints = await draftWaypoints(capture, async (path) => {
+      const media = await downloadCaptureMedia(store.client, path);
+      return { data: new Uint8Array(await media.arrayBuffer()), mediaType: media.type };
+    });
+    if (!waypoints.length) throw new Error("No Waypoints were generated");
+  } catch {
+    waypoints = draftCapture(capture, placeId).waypoints;
+  }
+
+  try {
+    if (!(await finishCapture(store, capture, waypoints))) {
       return Response.json({ error: "The capture changed before the draft could be saved. Try again." }, { status: 409 });
     }
   } catch {

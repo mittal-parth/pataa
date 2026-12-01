@@ -1,8 +1,8 @@
-/** Placeholder Capture drafting used by the dashboard. */
+/** Builds a manual Route draft when automatic drafting is unavailable. */
 import { randomUUID } from "node:crypto";
 import type { Capture, Route } from "@/lib/types";
 
-/** Builds editable placeholders around real capture frames until drafting is connected. */
+/** Keeps captured photos available as editable Waypoints. */
 export function draftCapture(capture: Capture, placeId: string): Route {
   return {
     id: capture.routeId,

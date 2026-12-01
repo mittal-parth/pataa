@@ -22,6 +22,8 @@ export function RouteEditor({ route, place, save }: {
   const [activeId, setActiveId] = useState<string>();
   const [feedback, setFeedback] = useState<DashboardFormState>({});
   const [pending, startTransition] = useTransition();
+  const manualDraft = route.waypoints.some(({ source, photoPath }) => source === "capture" && photoPath)
+    && route.waypoints.every(({ visualDescription }) => !visualDescription);
   const list = useRef<HTMLOListElement>(null);
   const pins = useMemo(() => waypoints.flatMap(({ id, label, coords }, index) =>
     coords ? [{ id, label, coords, number: index + 1 }] : []), [waypoints]);
@@ -65,6 +67,7 @@ export function RouteEditor({ route, place, save }: {
     <PageHeader href={`/places/${place.id}`} parent={place.name}
       action={<Button disabled={pending}><Check />{pending ? "Saving…" : "Save route"}</Button>}
       feedback={<>
+        {manualDraft && status === "draft" && <p className="text-sm" role="status">Automatic drafting was unavailable. Your photos are saved. Review them and add any missing directions.</p>}
         {feedback.error && <p role="alert" className="text-sm text-destructive">{feedback.error}</p>}
         {feedback.message && <p role="status" className="text-sm">{feedback.message}</p>}
       </>}>Edit route</PageHeader>
