@@ -7,6 +7,15 @@ import type { SarvamLanguage } from "@/lib/types";
 const e164 = /^\+[1-9]\d{7,14}$/;
 const responseSchema = z.object({ attempt_id: z.string().min(1) });
 const bridgeUrl = "http://127.0.0.1:8765/calls";
+const rejectionDetail = z.union([z.string(), z.array(z.object({ msg: z.string() }))]);
+const rejectionSchema = z.object({
+  detail: rejectionDetail.optional(),
+  message: z.string().optional(),
+  error: z.union([z.string(), z.object({
+    message: z.string().optional(),
+    data: z.object({ details: rejectionDetail.optional() }).optional(),
+  })]).optional(),
+});
 const startingCalls = new Set<string>();
 export const languageNames: Record<SarvamLanguage, string> = {
   "as-IN": "Assamese", "bn-IN": "Bengali", "en-IN": "English", "gu-IN": "Gujarati",
@@ -136,6 +145,18 @@ export async function placeCall(callId: string, driverPhone: string, store?: Sto
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
+      const rejection = rejectionSchema.safeParse(await response.json().catch(() => null));
+      const { detail, message, error } = rejection.data ?? {};
+      const providerDetail = detail ?? (typeof error === "object" ? error.data?.details : undefined);
+      const providerMessage = typeof error === "object" ? error.message : error;
+      let reason = Array.isArray(providerDetail) ? providerDetail.map(({ msg }) => msg).join("; ") : providerDetail ?? providerMessage ?? message;
+      if (reason) {
+        for (const value of [...Object.values(settings), driverPhone, webhook.searchParams.get("token")]) {
+          if (typeof value === "string" && value.length >= 4) reason = reason.replaceAll(value, "[redacted]");
+        }
+        reason = reason.replace(/https?:\/\/\S+|\+?\d(?:[\d ().-]*\d){7,}/gi, "[redacted]").slice(0, 400);
+      }
+      console.warn("Sarvam outbound rejected", { callId, status: response.status, reason });
       if ([400, 401, 403, 404, 422].includes(response.status)
         && (await store.getCall(callId))?.status === "dialing") {
         await store.saveCall({ ...dialing, status: "failed" });
