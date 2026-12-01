@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { placeCall } from "@/lib/agent-stubs";
+import { placeCall } from "@/lib/agent/outbound";
 import { coordinates, requireOwner, requirePlace } from "@/lib/dashboard";
 import { walkFixture } from "@/lib/store/fixture";
 import { getDashboardStore } from "@/lib/store/server";
@@ -100,7 +100,7 @@ export async function saveRoute(placeId: string, routeId: string, edit: RouteEdi
   return { message: "Route saved." };
 }
 
-/** Registers a dashboard test or non-dialing phone call against a ready Route owned by the caller. */
+/** Starts guidance for an Owner's ready Route by phone or in the development preview. */
 export async function startCall(placeId: string, mode: GuidanceCall["mode"], _state: DashboardFormState, form: FormData): Promise<DashboardFormState> {
   await requirePlace(placeId);
   const store = await getDashboardStore();
@@ -115,14 +115,36 @@ export async function startCall(placeId: string, mode: GuidanceCall["mode"], _st
 
   const phone = phoneInput.safeParse(form.get("driverPhone"));
   if (mode === "phone" && !phone.success) return { error: "Enter a phone number with its country code." };
+  const useBridge = process.env.NODE_ENV === "development" && process.env.PATAA_PHONE_TRANSPORT === "livekit";
+  if (mode === "phone" && useBridge && phone.data !== process.env.CIRCUIT_TEST_PHONE) {
+    return { error: "Enter the phone number configured for the LiveKit test." };
+  }
   const call: GuidanceCall = {
     id: randomUUID(), placeId, routeId: route.id, mode, status: "created", createdAt: new Date().toISOString(),
     driverPhone: mode === "phone" && phone.success ? phone.data : undefined,
   };
   await store.saveCall(call);
-  if (call.driverPhone) await placeCall(call.id, call.driverPhone, store);
-  revalidatePath(`/places/${placeId}`);
-  return mode === "phone"
-    ? { message: "Call saved for testing. No phone call was placed." }
-    : { callId: call.id };
+  const placePath = `/places/${placeId}`;
+  if (!call.driverPhone) {
+    revalidatePath(placePath);
+    return { callId: call.id };
+  }
+
+  try {
+    await placeCall(call.id, call.driverPhone, store);
+    return { message: "Call requested. Check Call history for the outcome." };
+  } catch {
+    const current = await store.getCall(call.id);
+    if (current?.status === "created") {
+      await store.saveCall({ ...current, status: "failed" });
+      return { error: "Phone calling is unavailable. Check the outbound calling settings." };
+    }
+    if (current?.status === "dialing" || current?.status === "in_progress") {
+      return { error: "Call status is pending. Check Call history before trying again." };
+    }
+    if (current?.status === "completed") return { message: "Call completed." };
+    return { error: "The phone call could not be started. Check Call history for the outcome." };
+  } finally {
+    revalidatePath(placePath);
+  }
 }

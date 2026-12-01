@@ -1,6 +1,7 @@
 /* Hallmark · macrostructure: place library and map detail · tone: quiet and practical · anchor hue: forest */
 @import "tailwindcss";
 @import "../tokens.css";
+@import "./browser-call.css";
 
 @custom-variant dark (&:is(.dark *));
 

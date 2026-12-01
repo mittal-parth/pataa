@@ -6,8 +6,9 @@ import type { SarvamLanguage } from "@/lib/types";
 
 const e164 = /^\+[1-9]\d{7,14}$/;
 const responseSchema = z.object({ attempt_id: z.string().min(1) });
+const bridgeUrl = "http://127.0.0.1:8765/calls";
 const startingCalls = new Set<string>();
-const languageNames: Record<SarvamLanguage, string> = {
+export const languageNames: Record<SarvamLanguage, string> = {
   "as-IN": "Assamese", "bn-IN": "Bengali", "en-IN": "English", "gu-IN": "Gujarati",
   "hi-IN": "Hindi", "kn-IN": "Kannada", "ml-IN": "Malayalam", "mr-IN": "Marathi",
   "od-IN": "Odia", "pa-IN": "Punjabi", "ta-IN": "Tamil", "te-IN": "Telugu",
@@ -18,10 +19,11 @@ export function completionToken(callId: string, secret: string) {
   return createHmac("sha256", secret).update("sarvam-completion:").update(callId).digest("hex");
 }
 
-/** Submits an existing phone call to Sarvam using the Place’s opening language. */
+/** Submits an existing phone call using the selected transport and Place’s opening language. */
 export async function placeCall(callId: string, driverPhone: string, store?: Store) {
   if (!e164.test(driverPhone)) throw new Error("Driver phone must be in E.164 format");
-  const config = z.object({
+  const useBridge = process.env.NODE_ENV === "development" && process.env.PATAA_PHONE_TRANSPORT === "livekit";
+  const directConfig = z.object({
     SARVAM_API_KEY: z.string().min(1),
     SARVAM_ORG_ID: z.string().min(1),
     SARVAM_WORKSPACE_ID: z.string().min(1),
@@ -31,8 +33,11 @@ export async function placeCall(callId: string, driverPhone: string, store?: Sto
     SARVAM_AGENT_PHONE: z.string().regex(e164),
     SARVAM_WEBHOOK_SECRET: z.string().min(32),
     SARVAM_CALLBACK_ORIGIN: z.url({ protocol: /^https$/ }),
-  }).safeParse(process.env);
-  if (!config.success) throw new Error("Sarvam outbound calls are unconfigured");
+  });
+  const toolSecret = process.env.SARVAM_TOOL_SECRET;
+  if (useBridge && (!toolSecret || driverPhone !== process.env.CIRCUIT_TEST_PHONE)) {
+    throw new Error("LiveKit outbound calls are unconfigured for this number");
+  }
   if (startingCalls.has(callId)) throw new Error("Guidance call is already being placed");
   startingCalls.add(callId);
 
@@ -45,12 +50,68 @@ export async function placeCall(callId: string, driverPhone: string, store?: Sto
     }
     const place = await store.getPlace(call.placeId);
     if (!place) throw new Error("Guidance call has no Place");
+    const dialing = { ...call, driverPhone, status: "dialing" as const };
+    if (process.env.PATAA_PHONE_TRANSPORT === "aws") {
+      const queue = z.object({
+        PATAA_CALL_QUEUE_URL: z.url({ protocol: /^https$/, hostname: /^sqs\.[a-z0-9-]+\.amazonaws\.com$/ }),
+        AWS_REGION: z.string().min(1),
+        PATAA_CALL_QUEUE_ROLE_ARN: z.string().startsWith("arn:aws:iam::").optional(),
+        PATAA_BRIDGE_SECRET: z.string().min(32),
+      }).parse(process.env);
+      const [{ SendMessageCommand, SQSClient }, { awsCredentialsProvider }] = await Promise.all([
+        import("@aws-sdk/client-sqs"), import("@vercel/oidc-aws-credentials-provider"),
+      ]);
+      const sqs = new SQSClient({
+        region: queue.AWS_REGION,
+        credentials: queue.PATAA_CALL_QUEUE_ROLE_ARN
+          ? awsCredentialsProvider({ roleArn: queue.PATAA_CALL_QUEUE_ROLE_ARN }) : undefined,
+      });
+
+      // Keep a potentially accepted dispatch pending. The worker claims it once.
+      await store.saveCall(dialing);
+      try {
+        await sqs.send(new SendMessageCommand({
+          QueueUrl: queue.PATAA_CALL_QUEUE_URL,
+          MessageBody: JSON.stringify({ callId }),
+        }), { abortSignal: AbortSignal.timeout(8_000) });
+      } catch (error) {
+        if (error instanceof Error && (error.name === "AccessDenied" || error.name === "QueueDoesNotExist")) {
+          await store.saveCall({ ...dialing, status: "failed" });
+        }
+        throw error;
+      } finally {
+        sqs.destroy();
+      }
+      return callId;
+    }
+    if (useBridge) {
+      await store.saveCall(dialing);
+      let response;
+      try {
+        response = await fetch(bridgeUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${toolSecret}` },
+          body: JSON.stringify({ callId, driverPhone, openingLanguage: languageNames[place.openingLanguage] }),
+          signal: AbortSignal.timeout(3_000),
+        });
+      } catch (error) {
+        if (error instanceof Error && (error.cause as NodeJS.ErrnoException | undefined)?.code === "ECONNREFUSED") {
+          await store.saveCall({ ...dialing, status: "failed" });
+        }
+        throw error;
+      }
+      if (response.status === 202) return callId;
+      if ([400, 401, 409].includes(response.status)) await store.saveCall({ ...dialing, status: "failed" });
+      throw new Error(`LiveKit worker returned HTTP ${response.status}`);
+    }
+
+    const config = directConfig.safeParse(process.env);
+    if (!config.success) throw new Error("Sarvam outbound calls are unconfigured");
     const settings = config.data;
     const webhook = new URL("/api/webhooks/sarvam", settings.SARVAM_CALLBACK_ORIGIN);
     webhook.searchParams.set("token", completionToken(callId, settings.SARVAM_WEBHOOK_SECRET));
     const org = encodeURIComponent(settings.SARVAM_ORG_ID);
     const workspace = encodeURIComponent(settings.SARVAM_WORKSPACE_ID);
-    const dialing = { ...call, driverPhone, status: "dialing" as const };
     await store.saveCall(dialing);
 
     // A timeout or provider error can occur after acceptance. Keep the call

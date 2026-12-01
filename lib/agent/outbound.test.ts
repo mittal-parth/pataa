@@ -1,14 +1,26 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
+import { startCall } from "@/app/(dashboard)/actions";
 import { FixtureStore, walkFixture } from "@/lib/store/fixture";
 import { handleSarvamCompletion } from "./http";
 import { placeCall } from "./outbound";
 
+const { getDashboardStore } = vi.hoisted(() => ({ getDashboardStore: vi.fn() }));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/dashboard", async () => {
+  const { z } = await import("zod");
+  return { coordinates: z.unknown(), requirePlace: vi.fn() };
+});
+vi.mock("@/lib/store/server", () => ({ getDashboardStore }));
+
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
-test("places each Guidance call once and accepts only its own completion token", async () => {
+beforeEach(() => {
   for (const [name, value] of Object.entries({
     SARVAM_API_KEY: "fixture-key",
     SARVAM_ORG_ID: "fixture-org",
@@ -20,7 +32,109 @@ test("places each Guidance call once and accepts only its own completion token",
     SARVAM_CALLBACK_ORIGIN: "https://pataa.test",
     SARVAM_WEBHOOK_SECRET: "fixture-webhook-secret-at-least-32-characters",
   })) vi.stubEnv(name, value);
+});
 
+test("Start call sends the entered destination and the configured caller to Sarvam", async () => {
+  const [route] = walkFixture.routes;
+  const store = new FixtureStore(walkFixture);
+  getDashboardStore.mockResolvedValue(store);
+  const submit = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ attempt_id: "sarvam-attempt" }));
+  vi.stubGlobal("fetch", submit);
+  const form = new FormData();
+  form.set("routeId", route.id);
+  form.set("driverPhone", "+1 (202) 555-0102");
+
+  expect(await startCall(route.placeId, "phone", {}, form)).toEqual({
+    message: "Call requested. Check Call history for the outcome.",
+  });
+  expect(submit).toHaveBeenCalledExactlyOnceWith(
+    "https://apps.sarvam.ai/api/outbounds/v1/orgs/fixture-org/workspaces/fixture-workspace/outbounds",
+    expect.objectContaining({ method: "POST" }),
+  );
+  const [call] = await store.listCalls(route.placeId);
+  expect(call).toMatchObject({ status: "dialing", driverPhone: "+12025550102" });
+  expect(JSON.parse(String(submit.mock.calls[0][1].body))).toMatchObject({
+    app_config: {
+      connection_config: { connection_id: "fixture-connection", agent_phone_number: "+12025550101" },
+      agent_variables: { call_id: call.id },
+    },
+    user_config: { user_phone_number: "+12025550102" },
+  });
+});
+
+test("development phone calls use the local bridge and keep the same Call history record", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("PATAA_PHONE_TRANSPORT", "livekit");
+  vi.stubEnv("CIRCUIT_TEST_PHONE", "+12025550102");
+  vi.stubEnv("SARVAM_CONNECTION_ID", "");
+  vi.stubEnv("SARVAM_TOOL_SECRET", "bridge-test-secret");
+  const [route] = walkFixture.routes;
+  const store = new FixtureStore(walkFixture);
+  getDashboardStore.mockResolvedValue(store);
+  const submit = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 202 }));
+  vi.stubGlobal("fetch", submit);
+  const form = new FormData();
+  form.set("routeId", route.id);
+  form.set("driverPhone", "+12025550103");
+  expect(await startCall(route.placeId, "phone", {}, form)).toEqual({
+    error: "Enter the phone number configured for the LiveKit test.",
+  });
+  expect(submit).not.toHaveBeenCalled();
+  expect(await store.listCalls(route.placeId)).toHaveLength(0);
+
+  form.set("driverPhone", "+1 (202) 555-0102");
+  expect(await startCall(route.placeId, "phone", {}, form)).toEqual({
+    message: "Call requested. Check Call history for the outcome.",
+  });
+  const [call] = await store.listCalls(route.placeId);
+  expect(call).toMatchObject({ status: "dialing", driverPhone: "+12025550102", mode: "phone" });
+  expect(submit).toHaveBeenCalledExactlyOnceWith("http://127.0.0.1:8765/calls", expect.objectContaining({
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer bridge-test-secret" },
+    body: JSON.stringify({ callId: call.id, driverPhone: "+12025550102", openingLanguage: "Hindi" }),
+  }));
+  const response = await handleSarvamCompletion(new Request("http://127.0.0.1:3000/api/webhooks/sarvam", {
+    method: "POST",
+    headers: { Authorization: "Bearer bridge-test-secret" },
+    body: JSON.stringify({
+      status: "connected", duration: 16, interaction_id: "bridge-interaction",
+      webhook_config: { metadata: { call_id: call.id } },
+    }),
+  }), store);
+  expect(response.status).toBe(204);
+  expect(await store.getCall(call.id)).toMatchObject({
+    status: "completed", durationS: 16, sarvamInteractionId: "bridge-interaction",
+  });
+});
+
+test("deployed phone calls enqueue only their call ID and keep the number the Owner entered", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("PATAA_PHONE_TRANSPORT", "aws");
+  vi.stubEnv("AWS_REGION", "ap-south-1");
+  vi.stubEnv("PATAA_CALL_QUEUE_URL", "https://sqs.ap-south-1.amazonaws.com/123456789012/pataa-outbound");
+  vi.stubEnv("PATAA_CALL_QUEUE_ROLE_ARN", undefined);
+  vi.stubEnv("PATAA_BRIDGE_SECRET", "fixture-worker-secret-at-least-32-characters");
+  vi.stubEnv("CIRCUIT_TEST_PHONE", "+12025550102");
+  vi.stubEnv("SARVAM_CONNECTION_ID", "");
+  const send = vi.spyOn(SQSClient.prototype, "send").mockImplementation(async () => ({}));
+  const [route] = walkFixture.routes;
+  const store = new FixtureStore(walkFixture);
+  getDashboardStore.mockResolvedValue(store);
+  const form = new FormData();
+  form.set("routeId", route.id);
+  form.set("driverPhone", "+91 98765 43210");
+
+  expect(await startCall(route.placeId, "phone", {}, form)).toEqual({
+    message: "Call requested. Check Call history for the outcome.",
+  });
+  const [call] = await store.listCalls(route.placeId);
+  expect(call).toMatchObject({ status: "dialing", driverPhone: "+919876543210", mode: "phone" });
+  const command = send.mock.calls[0][0];
+  expect(command).toBeInstanceOf(SendMessageCommand);
+  expect(command.input).toMatchObject({ MessageBody: JSON.stringify({ callId: call.id }) });
+});
+
+test("places each Guidance call once and accepts only its own completion token", async () => {
   const [route] = walkFixture.routes;
   const store = new FixtureStore(walkFixture);
   const callId = crypto.randomUUID();

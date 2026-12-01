@@ -1,0 +1,22 @@
+[Unit]
+Description=Pataa outbound calling worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pataa-outbound
+Group=pataa-outbound
+WorkingDirectory=/opt/pataa-outbound
+EnvironmentFile=/etc/pataa-outbound.env
+ExecStart=/opt/pataa-outbound/.venv/bin/python -u -B /opt/pataa-outbound/hosted.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=720
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

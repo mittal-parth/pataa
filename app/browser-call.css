@@ -1,0 +1,153 @@
+/* Hallmark · component: browser call · genre: atmospheric · tone: quiet and practical · theme: Pataa forest */
+.call-method {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem;
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  padding: .25rem;
+  background: var(--leaf);
+}
+
+.call-method label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: inherit;
+  color: var(--quiet);
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.call-method input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.call-method label:has(:checked) { color: var(--ink); background: var(--surface); }
+.call-method label:hover:not(:has(:checked)) { color: var(--ink); }
+.call-method label:has(:focus-visible) { outline: 2px solid var(--forest); outline-offset: 1px; }
+.call-method label:active { transform: scale(.98); }
+
+.browser-call-overlay { z-index: 60; }
+body:has(.browser-call) :is(.task-drawer, .drawer-overlay:not(.browser-call-overlay)) { visibility: hidden; }
+
+.browser-call {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: max(2.75rem, env(safe-area-inset-top)) clamp(1.25rem, 5vw, 3rem) max(2.75rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.browser-call-heading h2 {
+  font-size: clamp(2rem, 7vw, 3rem);
+  line-height: 1.04;
+  font-weight: 580;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+
+.browser-call-heading p {
+  margin: .55rem auto 0;
+  color: var(--quiet);
+  max-width: 36ch;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.browser-call-center {
+  display: grid;
+  grid-template-rows: minmax(0, auto) auto;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-md);
+  min-height: 0;
+}
+
+.browser-call-orb {
+  --mic-level: 0;
+  position: relative;
+  width: clamp(10rem, min(56vw, 32dvh), 15rem);
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+
+.browser-call-orb > div { position: absolute; border-radius: 50%; pointer-events: none; }
+.browser-call-orb-field {
+  inset: 4%;
+  background: radial-gradient(circle, var(--leaf) 34%, transparent 72%);
+  transform: scale(calc(1 + var(--mic-level) * .20));
+}
+
+.browser-call-orb-dots {
+  inset: 0;
+  background-image: radial-gradient(circle, var(--forest) 1.06px, transparent 1.8px);
+  background-size: .47rem .47rem;
+  background-position: center;
+  mask-image: radial-gradient(circle, var(--ink) 24%, var(--ink) 40%, transparent 71%);
+  opacity: calc(.62 + var(--mic-level) * .38);
+  transform: scale(calc(.88 + var(--mic-level) * .16));
+}
+
+.browser-call[data-connected="false"] .browser-call-orb-dots,
+.browser-call[data-muted="true"] .browser-call-orb-dots { opacity: .39; }
+
+.browser-call-status {
+  display: grid;
+  align-content: start;
+  min-height: 3.5rem;
+  font-size: .94rem;
+  font-weight: 550;
+}
+
+.browser-call-status span {
+  margin-top: .15rem;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.browser-call-status [role="alert"] { max-width: 34ch; color: var(--destructive); }
+.browser-call-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
+.browser-call-controls button { height: 3.25rem; min-width: 7rem; }
+.browser-call-controls [aria-pressed="true"] { color: var(--primary-foreground); background: var(--primary); }
+.browser-call-controls button:focus-visible { outline: 2px solid var(--forest); outline-offset: 4px; }
+
+@media (min-width: 768px) {
+  .browser-call {
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: min(33rem, calc(100vw - 3rem));
+    height: min(39rem, calc(100dvh - 3rem));
+    border-radius: var(--radius-card);
+  }
+}
+
+@media (max-height: 560px) {
+  .browser-call { padding-block: var(--space-sm); gap: .5rem; }
+  .browser-call-center { gap: .5rem; }
+  .browser-call-orb { width: clamp(5rem, 29dvh, 9rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browser-call-orb > div, .browser-call-controls button:active, .call-method label:active { transform: none; }
+  .browser-call-orb-dots { opacity: .62; }
+  .browser-call-controls button { transition: none; }
+}
