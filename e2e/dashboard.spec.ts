@@ -29,6 +29,53 @@ test("keeps dashboard pages and capture uploads behind sign-in", async ({ reques
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader"] } });
 
+test("sets and centers a new Place pin from the map's location control", async ({ page, context }) => {
+  test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires a development account");
+  await context.setGeolocation({ latitude: 12.9603, longitude: 77.6433, accuracy: 8 });
+  await context.grantPermissions(["geolocation"]);
+
+  await page.goto("/places/new");
+  try {
+    await page.getByLabel("Email", { exact: true }).fill(process.env.BINDU_DEV_EMAIL!);
+    await page.getByLabel("Password", { exact: true }).fill(process.env.BINDU_DEV_PASS!);
+  } catch {
+    throw new Error("Could not fill the development sign-in form.");
+  }
+  await page.getByRole("button", { name: "Sign in with email" }).click();
+  await page.getByRole("link", { name: "Add a place" }).click();
+
+  const map = page.getByLabel("Route map");
+  const locate = map.getByRole("button", { name: "Find my location" });
+  const latitude = page.getByLabel("Latitude");
+  const longitude = page.getByLabel("Longitude");
+  await expect(latitude).toHaveValue("");
+  await expect(longitude).toHaveValue("");
+  await locate.click();
+  await expect(latitude).toHaveValue("12.9603000");
+  await expect(longitude).toHaveValue("77.6433000");
+  await expect(page.getByText("Pin set to your location. Drag it to adjust.")).toBeVisible();
+  const pin = map.getByRole("button", { name: "Move pin for place" });
+  await expect.poll(async () => {
+    const [bounds, marker] = await Promise.all([map.boundingBox(), pin.boundingBox()]);
+    if (!bounds || !marker) return Infinity;
+    return Math.hypot(
+      marker.x + marker.width / 2 - bounds.x - bounds.width / 2,
+      marker.y + marker.height / 2 - bounds.y - bounds.height / 2,
+    );
+  }).toBeLessThan(5);
+
+  await page.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (_success, error) => {
+      error?.({ code: 1, message: "Permission denied", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+    };
+  });
+  await locate.click();
+  await expect(page.getByText(/Location access was denied/)).toBeVisible();
+  await expect(latitude).toHaveValue("12.9603000");
+  await longitude.fill("77.64");
+  await expect(longitude).toHaveValue("77.64");
+});
+
 test("runs browser guidance with mic input, mute, and end controls", async ({ page, context }) => {
   test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires a development account");
   await page.goto("/");
