@@ -14,7 +14,7 @@ Pataa guides delivery drivers from a landmark to your door.
 1. **Add a Place.** Set the destination pin, opening language, and delivery notes.
 2. **Record a walk.** Start somewhere easy to find, like a main-road turn. Walk to your door and say what the Driver should look for. The app captures photos, location, and narration.
 3. **Review the Route.** Pataa drafts Waypoints from the walk. Check the order and instructions, then mark the Route **Ready**.
-4. **Guide a Driver.** Tap **Guide a driver** and enter their phone number with the country code. The Sarvam AI voice agent calls through Vobiz.
+4. **Guide a Driver.** Tap **Guide a driver** and enter their phone number with the country code. Pataa queues the call, and a worker on AWS dials through LiveKit and Vobiz. The worker connects the Sarvam AI voice agent when the Driver picks up.
 5. **Give one direction at a time.** The Driver describes what they see. Pataa matches it to a Waypoint. The multilingual agent gives the next direction in the Driver's language. The call status appears in the Place's history.
 
 ## Mobile app
@@ -25,7 +25,7 @@ Pataa guides delivery drivers from a landmark to your door.
 
 ## Data flow
 
-![Data flow from the Owner's recorded walk through Pataa, Supabase, Sarvam AI, and Vobiz to the Driver](docs/assets/data-flow.svg)
+![Pataa uses Sarvam AI to draft Waypoints from a recorded walk and saves the Route in Supabase. For phone calls, Pataa queues a call ID in Amazon SQS. A Lightsail worker connects the Sarvam voice agent to the Driver through LiveKit and Vobiz and reports the result to Pataa.](docs/assets/data-flow.svg)
 
 [Editable Excalidraw diagram](docs/assets/data-flow.excalidraw)
 
@@ -36,7 +36,8 @@ Pataa guides delivery drivers from a landmark to your door.
 - **Speech, Route drafting, and voice guidance** · [Sarvam AI](https://www.sarvam.ai/)
 - **Sign-in and data** · Supabase
 - **Hosting** · Vercel
-- **Phone calls** · [Vobiz](https://www.vobiz.ai/)
+- **Phone calls** · LiveKit and [Vobiz](https://www.vobiz.ai/)
+- **Outbound call jobs** · Amazon SQS and a worker on AWS Lightsail
 - **App and maps** · Next.js, TypeScript, Tailwind CSS, MapLibre
 
 ## Run locally
