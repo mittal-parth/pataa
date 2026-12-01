@@ -9,7 +9,7 @@ import { tokenFactoryModel } from "@/lib/agent/models";
 import { demoCallId, fixtureStore, walkFixture } from "@/lib/store/fixture";
 import type { AgentResponses } from "@/lib/types";
 
-test("gives one direction, waits through an acknowledgment, and advances after confirmation", async () => {
+test("waits for confirmation and relocates a Driver who skipped a Waypoint", async () => {
   vi.stubEnv("SARVAM_TOOL_SECRET", "local-guidance-eval");
   try {
     const template = await readFile(new URL("../agent/prompt.md", import.meta.url), "utf8");
@@ -29,14 +29,18 @@ test("gives one direction, waits through an acknowledgment, and advances after c
       { role: "assistant", content: "What landmark can you see nearby?" },
     ];
     const issuedPositions: number[] = [];
+    const toolSequence: string[] = [];
     let directionPosition = "start";
     const tools = {
       locate_driver: tool({
         description: "Find the Driver's Waypoint from the latest description.",
         inputSchema: z.object({ description: z.string() }),
-        execute: async () => ({
-          location_state: "confirmed", position: 3, label: "Diamond District Gate 2", confidence: "high",
-        }),
+        execute: async ({ description }) => {
+          const position = /fourth.floor|landing/i.test(description) ? 6 : 3;
+          directionPosition = "start";
+          toolSequence.push(`locate:${position}`);
+          return { location_state: "confirmed", position, label: route.waypoints[position].label, confidence: "high" };
+        },
       }),
       get_directions: tool({
         description: "Give or repeat the current instruction, or advance one position after the Driver confirms completion.",
@@ -59,6 +63,7 @@ test("gives one direction, waits through an acknowledgment, and advances after c
           const result: AgentResponses["get_directions"] = await response.json();
           directionPosition = result.direction_position;
           issuedPositions.push(result.steps[0].position);
+          toolSequence.push(`directions:${result.steps[0].position}`);
           return directionTemplate.replace(/\{\{(spoken|next_position)\}\}/g,
             (_, name: "spoken" | "next_position") => String(result[name] ?? "none"));
         },
@@ -90,6 +95,10 @@ test("gives one direction, waits through an acknowledgment, and advances after c
     expect(issuedPositions.filter((position) => position !== 3)).toEqual([4]);
     expect(advance).toMatch(/reception/i);
     expect(advance).not.toMatch(/lift|elevator/i);
+
+    const beforeRelocation = toolSequence.length;
+    await reply("I skipped reception. I’m already standing at the fourth-floor lift landing.");
+    expect(toolSequence.slice(beforeRelocation)).toEqual(["locate:6", "directions:6"]);
   } finally {
     vi.unstubAllEnvs();
   }
