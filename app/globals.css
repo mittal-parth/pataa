@@ -88,6 +88,7 @@ textarea { resize: vertical; }
 .app-header { background: var(--surface); border-bottom: 1px solid var(--rule); }
 .header-inner, .workspace { width: min(100% - 2.5rem, 72rem); margin-inline: auto; }
 .header-inner { height: 4.5rem; display: flex; align-items: center; justify-content: space-between; }
+.header-inner > a { display: inline-flex; align-items: center; min-height: 44px; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-size: 1.55rem; letter-spacing: -.075em; font-weight: 680; }
 .brand img { border-radius: .65rem; }
 .account-menu { position: relative; }
@@ -151,7 +152,11 @@ textarea { resize: vertical; }
 .map-pin { display: grid; place-items: center; height: 44px; width: 44px; border-radius: 50%; border: 3px solid var(--map-white); background: var(--map-green); color: var(--map-white); box-shadow: 0 2px 8px #152f2845; font: 600 1rem var(--font-body); }
 .map-pin.movable { cursor: grab; }
 .map-pin.movable:active { cursor: grabbing; }
-.map-pin.destination { width: 34px; height: 34px; }
+span.map-pin.destination { width: 34px; height: 34px; }
+.map-frame .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.map-frame .maplibregl-ctrl-attrib.maplibregl-compact { min-width: 44px; min-height: 44px; box-sizing: border-box; }
+.map-frame .maplibregl-ctrl-attrib.maplibregl-compact-show { padding-inline-end: 46px; }
+.map-frame .maplibregl-ctrl-attrib-button { width: 44px; height: 44px; background-position: center; background-repeat: no-repeat; border-radius: 50%; }
 .map-layers { position: absolute; z-index: 2; display: flex; align-items: center; gap: .4rem; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 2px 9px #14291a22; }
 .map-layers { top: .45rem; left: .65rem; max-width: calc(100% - 4.5rem); background: transparent; box-shadow: none; }
 .map-layers::before { content: ""; position: absolute; inset: 6px 0; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 6px #14291a24; }
@@ -259,15 +264,16 @@ textarea { resize: vertical; }
 .activity-log summary span { flex: 1; }
 .activity-log summary small { font-variant-numeric: tabular-nums; color: var(--quiet); }
 .activity-log ul { max-height: 21rem; overflow-y: auto; }
-.call-row { display: flex; gap: .1rem; align-items: center; padding-block: .55rem; }
+.call-row { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: center; padding-block: .55rem; }
 .call-icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--leaf); border-radius: 50%; }
-.call-info { margin-inline: .45rem auto; min-width: 0; }
+.call-info { flex: 1; min-width: min(10rem, 100%); }
 .call-info strong, .call-info small { display: block; overflow-wrap: anywhere; }
 .call-info strong { font-size: .88rem; font-weight: 600; }
 .call-info small, .empty-calls { font-size: .75rem; color: var(--quiet); }
 .empty-calls { display: flex; align-items: center; gap: .5rem; padding: .85rem 0; }
-.call-tool { width: 2.1rem; height: 44px; display: inline-grid; place-items: center; border-radius: 1rem; color: var(--quiet); }
-.call-tool:hover { background: var(--leaf); }
+.call-tools { display: flex; gap: .25rem; margin-inline-start: auto; }
+.call-tool { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 1rem; color: var(--quiet); }
+.call-tool:is(:hover, :active) { background: var(--leaf); }
 .copy-id { position: relative; display: inline-flex; }
 .copy-notice { position: absolute; z-index: 2; right: 0; bottom: 0; font-size: .65rem; white-space: nowrap; background: var(--surface); padding-inline: .25rem; }
 
@@ -351,7 +357,7 @@ label.entry-field > :is(input, textarea), label.entry-field .select-control sele
   padding: .18rem 0; background: transparent; color: var(--ink); font-family: inherit; font-weight: 450; font-size: 1rem; line-height: 1.45;
   box-shadow: none; outline: none;
 }
-label.entry-field .select-control select { padding-inline-end: 1.6rem; }
+label.entry-field .select-control select { min-height: 44px; padding-inline-end: 1.6rem; }
 label.entry-field .select-control > svg { right: .1rem; }
 label.entry-field > textarea, .waypoint-notebook textarea { resize: vertical; }
 .entry-field ::placeholder, .waypoint-notebook ::placeholder { color: var(--quiet); opacity: .76; }

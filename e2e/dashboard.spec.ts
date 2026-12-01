@@ -22,6 +22,9 @@ test("keeps dashboard pages and capture uploads behind sign-in", async ({ reques
   expect(upload.status()).toBe(401);
   const browserCall = await request.post("/api/dashboard/browser-call", { data: {} });
   expect(browserCall.status()).toBe(401);
+  const calls = await request.get(`/api/dashboard/places/${randomUUID()}/calls`);
+  expect(calls.status()).toBe(401);
+  expect(calls.headers()["cache-control"]).toContain("no-store");
 });
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader"] } });
@@ -224,17 +227,23 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
     });
     expect(await directions.json()).toMatchObject({ steps: [{ position: 6, label: "Fourth-floor lift landing" }] });
 
+    await page.locator("summary").filter({ hasText: "Call history" }).click();
+    const recordedCall = page.getByRole("list", { name: "Call history" }).getByRole("listitem").first();
+    await expect(recordedCall.getByRole("button", { name: "Copy interaction ID" })).toHaveCount(0);
+
     const interactionId = `dashboard-e2e-${randomUUID()}`;
     const completion = await page.request.post("/api/webhooks/sarvam", {
       data: { interaction_id: interactionId, status: "connected", duration: 14, webhook_config: { metadata: { call_id: callId } } },
       headers: { authorization: "Bearer playwright-fixture-secret" },
     });
     expect(completion.status()).toBe(204);
-    await page.reload();
-    await page.locator("summary").filter({ hasText: "Call history" }).click();
-    const recordedCall = page.getByRole("list", { name: "Call history" }).getByRole("listitem").first();
+    await expect(recordedCall.getByText("completed", { exact: true })).toBeVisible({ timeout: 12_000 });
     await expect(recordedCall).not.toContainText(interactionId);
-    await recordedCall.getByRole("button", { name: "Copy interaction ID" }).click();
+    const copyInteraction = recordedCall.getByRole("button", { name: "Copy interaction ID" });
+    const copyTarget = await copyInteraction.boundingBox();
+    expect(copyTarget?.width).toBeGreaterThanOrEqual(44);
+    expect(copyTarget?.height).toBeGreaterThanOrEqual(44);
+    await copyInteraction.click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(interactionId);
     await expect(recordedCall.getByRole("link", { name: "Open Sarvam call log" })).toHaveAttribute("href", `https://example.test/calls/${interactionId}`);
     await page.getByRole("button", { name: "Guide a driver" }).click();

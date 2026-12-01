@@ -1,8 +1,8 @@
 /** Owner overview of one entrance, its recorded walks, and driver calls. */
 import Link from "next/link";
 import { BackLink } from "@/components/dashboard/navigation";
-import { ChevronRight, ClipboardList, ExternalLink, FlaskConical, Footprints, History, Mic, Pencil, Phone, Route as RouteIcon } from "lucide-react";
-import { CopyId, DriverCalls } from "@/components/dashboard/driver-calls";
+import { ChevronRight, Footprints, Pencil, Route as RouteIcon } from "lucide-react";
+import { CallHistory, DriverCalls } from "@/components/dashboard/driver-calls";
 import { Drawer } from "@/components/dashboard/drawer";
 import { PlaceForm } from "@/components/dashboard/place-form";
 import { RouteMap } from "@/components/dashboard/route-map";
@@ -50,24 +50,7 @@ export default async function PlacePage({ params }: { params: Promise<{ placeId:
           </ul> : <p className="muted-line">Record the walk from a familiar landmark to this entrance.</p>}
           {routes.length > 0 && !readyRoutes.length && <p className="muted-line">Mark a route Ready to guide a driver.</p>}
         </section>
-        <section aria-label="Driver activity">
-          <details className="call-history activity-log">
-            <summary><History size={19} /><span>Call history</span><small>{calls.length}</small></summary>
-            {calls.length ? <ul aria-label="Call history">
-              {calls.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((call) => <li key={call.id} className="call-row">
-                <span className="call-icon">{call.mode === "dashboard_test" ? <FlaskConical size={17} /> : call.mode === "browser" ? <Mic size={17} /> : <Phone size={17} />}</span>
-                <div className="call-info"><strong>{call.mode === "dashboard_test" ? "Test call" : call.mode === "browser" ? "Browser call" : call.driverPhone || "Driver call"}</strong>
-                  <small><span className="capitalize">{call.status.replaceAll("_", " ")}</span> · <time dateTime={call.createdAt}>{new Date(call.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</time></small></div>
-                <CopyId value={call.id} label="Copy call ID" />
-                {call.sarvamInteractionId && <>
-                  <CopyId value={call.sarvamInteractionId} label="Copy interaction ID" interaction />
-                  <a className="call-tool" aria-label={sarvamLogUrl ? "Open Sarvam call log" : "Open Sarvam dashboard"} title="View in Sarvam"
-                    href={sarvamLogUrl?.replace("{interaction_id}", encodeURIComponent(call.sarvamInteractionId)) || "https://apps.sarvam.ai/"} target="_blank" rel="noreferrer"><ExternalLink size={16} /></a>
-                </>}
-              </li>)}
-            </ul> : <p className="empty-calls"><ClipboardList size={16} />No calls yet.</p>}
-          </details>
-        </section>
+        <CallHistory key={placeId} placeId={placeId} initialCalls={calls} sarvamLogUrl={sarvamLogUrl} />
       </div>
     </div>
   </article>;

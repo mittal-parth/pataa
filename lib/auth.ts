@@ -1,6 +1,7 @@
 /** Creates per-request Supabase clients and reads the current Owner's verified identity. */
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import type { StoreDatabase } from "@/lib/store/types";
 
 /** Creates an Auth client that persists its session through the supplied cookie store. */
@@ -28,7 +29,7 @@ export async function getAuthClient(writeCookies = true) {
 }
 
 /** Returns the verified Owner identity after Proxy refreshes the session. */
-export async function getOwnerId() {
+export const getOwnerId = cache(async function getOwnerId() {
   const cookieStore = await cookies();
   const auth = createAuthClient({
     getAll: () => cookieStore.getAll(),
@@ -36,4 +37,4 @@ export async function getOwnerId() {
   });
   const result = await auth?.auth.getClaims();
   return result?.data?.claims.sub;
-}
+});
