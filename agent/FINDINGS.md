@@ -1,6 +1,6 @@
 # Stream 1 Sarvam spike
 
-The Pataa Delivery Guidance draft is version 1. Its prompt and connector settings are in [prompt.md](prompt.md) and [config.json](config.json). Tool callbacks use `https://pataa-two.vercel.app`.
+The Pataa Delivery Guidance draft is version 1. Its prompt and connector settings are in [prompt.md](prompt.md) and [config.json](config.json). Tool callbacks use `https://heypataa.vercel.app`.
 
 ## Observed on 29 November 2026
 
