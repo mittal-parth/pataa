@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Pataa",
-  description: "Guide a delivery driver from a familiar spot to your door.",
+  description: "Pataa’s AI voice assistant gives delivery drivers context-aware directions over the phone, from the map pin to your door.",
   icons: { icon: "/pataa-192.png", apple: "/pataa-192.png" },
 };
 

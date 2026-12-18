@@ -5,11 +5,11 @@ import { Brand } from "@/components/dashboard/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/sign-in/actions";
-import { requireOwner } from "@/lib/dashboard";
+import { getOwnerId } from "@/lib/auth";
 
 /** Keeps the Owner's collection and account accessible throughout the dashboard. */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  await requireOwner();
+  if (!await getOwnerId()) return children;
   return <>
     <a className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-3" href="#dashboard">Skip to content</a>
     <header className="app-header"><div className="header-inner">

@@ -31,3 +31,28 @@
   --quiet: oklch(0.77 0.022 148);
   --rule: oklch(0.37 0.021 150);
 }
+
+/* The illustrated street stays in daylight regardless of the Owner’s app theme. */
+.landing {
+  color-scheme: light;
+  --paper: oklch(97.6% .027 92);
+  --surface: oklch(99.3% .011 95);
+  --forest: oklch(34% .063 158);
+  --ink: oklch(26% .065 164);
+  --quiet: oklch(37% .043 160);
+  --rule: oklch(32% .058 158 / .26);
+  --leaf: var(--sage-card);
+  --sun: oklch(86% .13 88);
+  --lilac: var(--violet-card);
+  --apricot: var(--peach-card);
+  --sky: oklch(92% .04 168);
+  --shade: oklch(27% .073 155 / .18);
+  --primary: var(--forest);
+  --primary-foreground: var(--surface);
+  --mist: oklch(94% .033 298);
+  --text-hero: min(5.6vw, 8.5svh, 4.75rem);
+  --text-section: clamp(2.5rem, 5.25vw, 5rem);
+  --space-section: clamp(4rem, 8vw, 9rem);
+  --space-gutter: clamp(1.25rem, 6vw, 8rem);
+  --dur-press: 180ms;
+}

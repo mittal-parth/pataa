@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-18",
+  "system": "design.md",
+  "framework": "Next.js 16 App Router",
+  "font": "Geist Sans from app/layout.tsx",
+  "palette": "tokens.css with light and dark forest themes",
+  "spacing": "4px scale and Tailwind v4",
+  "motion": "CSS transitions with reduced motion"
+}

@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-18",
+    "macrostructure": "Feature Stack",
+    "theme": "Pataa",
+    "nav": "None (centered wordmark)",
+    "footer": "Ft1",
+    "enrichment": "Illustrated street, interactive scooter and a four-stop audio tour",
+    "brief": "A tree-lined street with a fruit shop and a lavender apartment, a mobile walkthrough and a Hinglish call."
+  },
+  {
+    "date": "2026-12-18",
+    "macrostructure": "Narrative Workflow",
+    "theme": "Pataa",
+    "nav": "N1b",
+    "footer": "Ft5",
+    "enrichment": "E5 illustrated neighborhood by day and night",
+    "brief": "Public delivery walkthrough with a playable example call and sign-in links."
+  },
+  {
     "date": "2026-11-30",
     "macrostructure": "Illustrated walk guide",
     "theme": "Pataa",

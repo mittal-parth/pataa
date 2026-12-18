@@ -78,7 +78,7 @@ test("sets and centers a new Place pin from the map's location control", async (
 
 test("runs browser guidance with mic input, mute, and end controls", async ({ page, context }) => {
   test.skip(process.env.PATAA_TEST_HOSTED_AUTH !== "1", "Requires a development account");
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.getByLabel("Email", { exact: true }).fill(process.env.BINDU_DEV_EMAIL!);
   await page.getByLabel("Password", { exact: true }).fill(process.env.BINDU_DEV_PASS!);
   await page.getByRole("button", { name: "Sign in with email" }).click();
@@ -159,6 +159,7 @@ test("creates a Place, edits the sample Route, records a walk, and persists a te
 
   await page.goto("/");
   try {
+    await page.getByRole("link", { name: "Get started" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     try {
       await page.getByLabel("Email", { exact: true }).fill(email);
